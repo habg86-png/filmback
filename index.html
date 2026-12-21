@@ -1,0 +1,1808 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FILMBACK DB — VFX Matchmove 카메라 & 레졸루션 필름백 파인더</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Apple SD Gothic Neo', 'Malgun Gothic', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            studio: {
+              bg: '#090D14',
+              panel: '#111824',
+              card: '#161F2E',
+              border: '#243044',
+              accent: '#22D3EE',
+              amber: '#F59E0B',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #090D14;
+      color: #E2E8F0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0D131F; }
+    ::-webkit-scrollbar-thumb { background: #263449; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #384C69; }
+    .sensor-grid-bg {
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-studio-border/80 bg-studio-bg/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div class="flex items-center gap-3">
+        <div class="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 text-slate-950 shadow-lg shadow-cyan-500/20">
+          <i data-lucide="aperture" class="h-5 w-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base font-bold tracking-tight text-white sm:text-lg">FILMBACK DB</h1>
+            <span class="rounded-md bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-cyan-300 ring-1 ring-cyan-500/30">VFX MATCHMOVE</span>
+          </div>
+          <p class="text-xs text-slate-400">최신 시네마 카메라 + 클래식 VFX DB 전체 기종 · 레졸루션별 필름백 조회</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 text-xs text-slate-400">
+        <span id="dbStatsBadge" class="rounded-lg border border-studio-border bg-studio-panel px-2.5 py-1.5 font-mono text-[11px] text-slate-300"></span>
+        <button id="togglePinsBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-studio-border bg-studio-panel px-2.5 py-1.5 font-medium text-slate-200 transition hover:border-amber-400/50 hover:text-amber-300">
+          <i data-lucide="bookmark" class="h-3.5 w-3.5 text-amber-400"></i>
+          <span>즐겨찾기</span>
+          <span id="pinCountBadge" class="rounded bg-amber-500/20 px-1.5 py-0.2 font-mono text-[11px] text-amber-300">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+    <!-- Pinned Drawer (Collapsible) -->
+    <section id="pinsSection" class="mb-5 hidden rounded-2xl border border-amber-500/30 bg-amber-950/15 p-4">
+      <div class="mb-2.5 flex items-center justify-between">
+        <div class="flex items-center gap-2 text-xs font-semibold text-amber-300">
+          <i data-lucide="bookmark" class="h-4 w-4"></i>
+          <span>저장된 프로젝트 카메라 프리셋</span>
+        </div>
+        <button id="closePinsBtn" type="button" class="text-xs text-slate-400 hover:text-white">닫기</button>
+      </div>
+      <div id="pinsList" class="flex flex-wrap gap-2"></div>
+    </section>
+
+    <!-- Search & Filter Controls -->
+    <section class="mb-5 rounded-2xl border border-studio-border bg-studio-panel p-4 shadow-xl shadow-black/20">
+      <div class="relative">
+        <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+        <input
+          id="searchInput"
+          type="text"
+          autocomplete="off"
+          placeholder="카메라명 또는 해상도 숫자 입력 (예: ALEXA 35, VENICE 2, BURANO, 4448, 8192x4320, 6144)"
+          class="w-full rounded-xl border border-studio-border bg-studio-bg py-3 pl-10 pr-24 text-sm text-white placeholder-slate-500 outline-none transition focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20"
+        />
+        <div class="absolute right-2.5 top-1/2 flex -translate-y-1/2 items-center gap-1.5">
+          <button id="clearSearchBtn" type="button" class="hidden rounded-lg bg-slate-800 px-2 py-1 text-xs text-slate-300 hover:bg-slate-700 hover:text-white">지우기</button>
+          <kbd class="hidden rounded border border-studio-border bg-studio-panel px-1.5 py-0.5 font-mono text-[10px] text-slate-400 sm:inline-block">/</kbd>
+        </div>
+      </div>
+
+      <!-- Brand & Sensor Filters -->
+      <div class="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <div id="brandFilters" class="flex flex-wrap items-center gap-1.5"></div>
+        <div id="sensorFilters" class="flex flex-wrap items-center gap-1.5 border-t border-studio-border/60 pt-2.5 sm:border-t-0 sm:pt-0"></div>
+      </div>
+    </section>
+
+    <!-- Reverse Resolution Match Banner (Appears when searching digits / resolution) -->
+    <section id="reverseMatchSection" class="mb-5 hidden rounded-2xl border border-cyan-500/40 bg-cyan-950/20 p-4">
+      <div class="mb-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <i data-lucide="crosshair" class="h-4 w-4 text-cyan-400"></i>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-cyan-300">해상도 역검색 매칭 결과</h2>
+          <span id="reverseMatchCount" class="rounded bg-cyan-500/20 px-1.5 py-0.5 font-mono text-[11px] text-cyan-200">0</span>
+        </div>
+        <span class="text-[11px] text-slate-400">항목 클릭 시 필름백 즉시 로드</span>
+      </div>
+      <div id="reverseMatchList" class="grid max-h-56 grid-cols-1 gap-2 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3"></div>
+    </section>
+
+    <!-- Main 2-Column Workspace -->
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
+
+      <!-- Left Column: Step 1 Camera & Step 2 Resolution -->
+      <div class="flex flex-col gap-5 lg:col-span-5">
+        <!-- Step 1: Camera Selector -->
+        <section class="rounded-2xl border border-studio-border bg-studio-panel p-4">
+          <div class="mb-3 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="flex h-5 w-5 items-center justify-center rounded-md bg-cyan-500/20 font-mono text-xs font-bold text-cyan-300">1</span>
+              <h2 class="text-sm font-semibold text-white">카메라 기종 선택</h2>
+            </div>
+            <span id="cameraCountLabel" class="font-mono text-xs text-slate-400"></span>
+          </div>
+          <div id="cameraList" class="grid max-h-72 grid-cols-1 gap-1.5 overflow-y-auto pr-1"></div>
+        </section>
+
+        <!-- Step 2: Resolution / Recording Format Selector -->
+        <section class="rounded-2xl border border-studio-border bg-studio-panel p-4">
+          <div class="mb-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="flex h-5 w-5 items-center justify-center rounded-md bg-cyan-500/20 font-mono text-xs font-bold text-cyan-300">2</span>
+              <h2 class="text-sm font-semibold text-white">레졸루션 / 녹화 포맷</h2>
+            </div>
+            <span id="selectedCamShortLabel" class="truncate font-mono text-xs text-cyan-300"></span>
+          </div>
+          <div id="modeList" class="flex max-h-[380px] flex-col gap-1.5 overflow-y-auto pr-1"></div>
+        </section>
+      </div>
+
+      <!-- Right Column: Instant Filmback Output & Calculators -->
+      <div class="lg:col-span-7">
+        <div class="sticky top-20 flex flex-col gap-5">
+
+          <!-- Primary Filmback Result Card -->
+          <section class="overflow-hidden rounded-2xl border border-cyan-500/35 bg-gradient-to-b from-studio-card to-studio-panel shadow-2xl shadow-black/40">
+            <!-- Header Bar -->
+            <div class="flex flex-wrap items-start justify-between gap-3 border-b border-studio-border/80 bg-studio-bg/50 px-5 py-4">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="resBrandBadge" class="rounded bg-slate-800 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-200"></span>
+                  <span id="resSensorClassBadge" class="rounded bg-cyan-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-cyan-300"></span>
+                  <span id="resPitchBadge" class="hidden rounded bg-slate-800/80 px-2 py-0.5 font-mono text-[11px] text-slate-400"></span>
+                </div>
+                <h2 id="resCameraTitle" class="mt-1.5 text-lg font-bold tracking-tight text-white sm:text-xl"></h2>
+                <p id="resModeTitle" class="font-mono text-sm font-medium text-cyan-300"></p>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button id="pinCurrentBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl border border-studio-border bg-studio-panel px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-amber-400/60 hover:text-amber-300">
+                  <i data-lucide="bookmark" class="h-3.5 w-3.5"></i>
+                  <span id="pinCurrentText">저장</span>
+                </button>
+                <button id="copyAllBtn" type="button" class="inline-flex items-center gap-1.5 rounded-xl bg-cyan-400 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-cyan-300">
+                  <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+                  <span>요약 복사</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Big Filmback Numbers (mm & inch) -->
+            <div class="grid grid-cols-1 gap-3.5 p-5 sm:grid-cols-2">
+              <!-- Millimeters Card -->
+              <div class="rounded-xl border border-cyan-500/30 bg-studio-bg/90 p-4">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">3DEqualizer · Nuke · PFTrack</span>
+                  <span class="rounded bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyan-300">mm</span>
+                </div>
+                <div class="mt-2.5 flex items-baseline gap-1.5 font-mono tabular-nums">
+                  <span id="fbWidthMm" class="text-2xl font-bold text-white sm:text-3xl">0.00</span>
+                  <span class="text-lg text-slate-500">×</span>
+                  <span id="fbHeightMm" class="text-2xl font-bold text-white sm:text-3xl">0.00</span>
+                  <span class="text-xs font-semibold text-slate-400">mm</span>
+                </div>
+                <div class="mt-3 flex flex-wrap gap-1.5">
+                  <button data-copy="mm-w" type="button" class="copy-pill inline-flex items-center gap-1 rounded-lg border border-studio-border bg-studio-panel px-2.5 py-1 font-mono text-[11px] text-slate-300 transition hover:border-cyan-400 hover:text-cyan-200">
+                    <span>W 복사</span>
+                  </button>
+                  <button data-copy="mm-h" type="button" class="copy-pill inline-flex items-center gap-1 rounded-lg border border-studio-border bg-studio-panel px-2.5 py-1 font-mono text-[11px] text-slate-300 transition hover:border-cyan-400 hover:text-cyan-200">
+                    <span>H 복사</span>
+                  </button>
+                  <button data-copy="mm-pair" type="button" class="copy-pill inline-flex items-center gap-1 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-cyan-300 transition hover:bg-cyan-500/20">
+                    <span>W × H 복사</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Inches Card (Maya) -->
+              <div class="rounded-xl border border-amber-500/30 bg-studio-bg/90 p-4">
+                <div class="flex items-center justify-between">
+                  <span class="text-[11px] font-semibold uppercase tracking-wider text-amber-300">Maya Film Aperture</span>
+                  <span class="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">inch</span>
+                </div>
+                <div class="mt-2.5 flex items-baseline gap-1.5 font-mono tabular-nums">
+                  <span id="fbWidthIn" class="text-2xl font-bold text-white sm:text-3xl">0.0000</span>
+                  <span class="text-lg text-slate-500">×</span>
+                  <span id="fbHeightIn" class="text-2xl font-bold text-white sm:text-3xl">0.0000</span>
+                  <span class="text-xs font-semibold text-slate-400">in</span>
+                </div>
+                <div class="mt-3 flex flex-wrap gap-1.5">
+                  <button data-copy="in-w" type="button" class="copy-pill inline-flex items-center gap-1 rounded-lg border border-studio-border bg-studio-panel px-2.5 py-1 font-mono text-[11px] text-slate-300 transition hover:border-amber-400 hover:text-amber-200">
+                    <span>H-Aper 복사</span>
+                  </button>
+                  <button data-copy="in-h" type="button" class="copy-pill inline-flex items-center gap-1 rounded-lg border border-studio-border bg-studio-panel px-2.5 py-1 font-mono text-[11px] text-slate-300 transition hover:border-amber-400 hover:text-amber-200">
+                    <span>V-Aper 복사</span>
+                  </button>
+                  <button data-copy="in-pair" type="button" class="copy-pill inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 font-mono text-[11px] font-semibold text-amber-300 transition hover:bg-amber-500/20">
+                    <span>W × H 복사</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Key Specs Strip -->
+            <div class="grid grid-cols-2 gap-px border-y border-studio-border bg-studio-border sm:grid-cols-4">
+              <div class="bg-studio-panel px-4 py-3">
+                <div class="text-[11px] text-slate-400">레졸루션 (Active px)</div>
+                <div id="specPixels" class="mt-0.5 font-mono text-sm font-semibold text-white tabular-nums"></div>
+              </div>
+              <div class="bg-studio-panel px-4 py-3">
+                <div class="text-[11px] text-slate-400">종횡비 (Aspect)</div>
+                <div id="specAspect" class="mt-0.5 font-mono text-sm font-semibold text-white tabular-nums"></div>
+              </div>
+              <div class="bg-studio-panel px-4 py-3">
+                <div class="text-[11px] text-slate-400">대각선 (Image Circle)</div>
+                <div id="specDiag" class="mt-0.5 font-mono text-sm font-semibold text-white tabular-nums"></div>
+              </div>
+              <div class="bg-studio-panel px-4 py-3">
+                <div class="text-[11px] text-slate-400">35mm FF 크롭 계수</div>
+                <div id="specCropFactor" class="mt-0.5 font-mono text-sm font-semibold text-white tabular-nums"></div>
+              </div>
+            </div>
+
+            <!-- Optional Mode Note (e.g., ProRes container / downscale info) -->
+            <div id="modeNoteBar" class="hidden items-center gap-2 border-b border-studio-border bg-blue-950/30 px-5 py-2.5 text-xs text-blue-200">
+              <i data-lucide="info" class="h-4 w-4 shrink-0 text-blue-400"></i>
+              <span id="modeNoteText"></span>
+            </div>
+
+            <!-- Interactive Sensor Gate Diagram -->
+            <div class="p-5">
+              <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="maximize-2" class="h-4 w-4 text-cyan-400"></i>
+                  <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300">센서 영역 시각화 (Full Sensor vs. Active Gate)</h3>
+                </div>
+                <label class="inline-flex cursor-pointer items-center gap-2 text-xs text-slate-400 select-none">
+                  <input id="ffRefToggle" type="checkbox" checked class="h-3.5 w-3.5 rounded border-slate-600 bg-studio-bg text-cyan-400 focus:ring-cyan-500" />
+                  <span>35mm FF 기준선 (36×24mm) 표시</span>
+                </label>
+              </div>
+              <div class="sensor-grid-bg relative flex h-56 items-center justify-center overflow-hidden rounded-xl border border-studio-border bg-studio-bg p-3">
+                <svg id="sensorSvg" viewBox="0 0 440 200" class="h-full w-full" aria-label="센서 필름백 시각화"></svg>
+              </div>
+              <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+                <div class="flex flex-wrap items-center gap-3">
+                  <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm bg-cyan-400/80"></span>선택 포맷 Active Gate</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm border border-slate-400 bg-slate-700/40"></span>카메라 전체 센서</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-sm border border-dashed border-amber-400"></span>35mm FF (36×24mm)</span>
+                </div>
+                <span id="sensorUsagePct" class="font-mono text-cyan-300"></span>
+              </div>
+            </div>
+          </section>
+
+          <!-- Matchmove Pipeline Calculators (FOV + Overscan) -->
+          <section class="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <!-- Lens FOV & Anamorphic Calculator -->
+            <div class="rounded-2xl border border-studio-border bg-studio-panel p-4">
+              <div class="mb-3 flex items-center gap-2">
+                <i data-lucide="focus" class="h-4 w-4 text-cyan-400"></i>
+                <h3 class="text-sm font-semibold text-white">렌즈 화각(FOV) · 아나모픽</h3>
+              </div>
+
+              <div class="space-y-3">
+                <div>
+                  <div class="mb-1 flex items-center justify-between text-xs">
+                    <label for="focalInput" class="text-slate-400">초점거리 (Focal Length)</label>
+                    <span class="font-mono text-cyan-300">mm</span>
+                  </div>
+                  <input id="focalInput" type="number" min="1" max="2000" step="1" value="35" class="w-full rounded-lg border border-studio-border bg-studio-bg px-3 py-2 font-mono text-sm text-white outline-none focus:border-cyan-400" />
+                  <div id="focalPresets" class="mt-1.5 flex flex-wrap gap-1"></div>
+                </div>
+
+                <div>
+                  <div class="mb-1 text-xs text-slate-400">아나모픽 스퀴즈 (Squeeze Factor)</div>
+                  <div id="squeezePresets" class="grid grid-cols-5 gap-1"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 rounded-xl border border-studio-border bg-studio-bg/80 p-3 font-mono tabular-nums">
+                  <div>
+                    <div class="text-[10px] text-slate-400">Horizontal FOV</div>
+                    <div id="outHFov" class="text-base font-bold text-cyan-300">0.0°</div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] text-slate-400">Vertical FOV</div>
+                    <div id="outVFov" class="text-base font-bold text-white">0.0°</div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] text-slate-400">35mm 환산 초점</div>
+                    <div id="outEqFocal" class="text-sm font-semibold text-slate-200">0.0 mm</div>
+                  </div>
+                  <div>
+                    <div class="text-[10px] text-slate-400">디스퀴즈 종횡비</div>
+                    <div id="outDesqueezeAspect" class="text-sm font-semibold text-slate-200">1.78 : 1</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Undistort Overscan Calculator -->
+            <div class="rounded-2xl border border-studio-border bg-studio-panel p-4">
+              <div class="mb-3 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <i data-lucide="scan" class="h-4 w-4 text-amber-400"></i>
+                  <h3 class="text-sm font-semibold text-white">Undistort 오버스캔 보정</h3>
+                </div>
+                <span class="rounded bg-amber-500/15 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">STMap / Comp</span>
+              </div>
+
+              <div class="space-y-3">
+                <div>
+                  <div class="mb-1 flex items-center justify-between text-xs">
+                    <label for="overscanInput" class="text-slate-400">오버스캔 비율 (Overscan %)</label>
+                    <span id="overscanValLabel" class="font-mono font-bold text-amber-300">0%</span>
+                  </div>
+                  <input id="overscanInput" type="range" min="0" max="30" step="1" value="0" class="w-full accent-amber-400" />
+                  <div id="overscanPresets" class="mt-1.5 grid grid-cols-4 gap-1"></div>
+                </div>
+
+                <div class="space-y-2 rounded-xl border border-studio-border bg-studio-bg/80 p-3 font-mono tabular-nums">
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-400">보정 Filmback (mm)</span>
+                    <span id="outOsMm" class="font-bold text-cyan-300">0.00 × 0.00</span>
+                  </div>
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-400">보정 Aperture (in)</span>
+                    <span id="outOsIn" class="font-bold text-amber-300">0.0000 × 0.0000</span>
+                  </div>
+                  <div class="flex items-center justify-between border-t border-studio-border/80 pt-2 text-xs">
+                    <span class="text-slate-400">짝수 보정 해상도</span>
+                    <span id="outOsPx" class="font-bold text-white">0 × 0 px</span>
+                  </div>
+                </div>
+
+                <button id="copyOverscanBtn" type="button" class="flex w-full items-center justify-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 py-2 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/20">
+                  <i data-lucide="copy" class="h-3.5 w-3.5"></i>
+                  <span>오버스캔 보정값 복사</span>
+                </button>
+              </div>
+            </div>
+          </section>
+
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="pointer-events-none fixed bottom-5 right-5 z-50 translate-y-4 opacity-0 transition-all duration-200">
+    <div class="flex items-center gap-2 rounded-xl border border-cyan-500/40 bg-slate-900/95 px-4 py-2.5 text-xs font-medium text-white shadow-2xl">
+      <i data-lucide="check-circle-2" class="h-4 w-4 text-cyan-400"></i>
+      <span id="toastMsg">복사되었습니다</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Grounded Modern Cinema Camera Filmback Database (Official / Verified Specs)
+    // =========================================================================
+    const CAMERAS = [
+      // ===================== ARRI =====================
+      {
+        id: 'arri-alexa-35',
+        brand: 'ARRI',
+        name: 'ALEXA 35',
+        era: '최신',
+        sensorClass: 'Super 35',
+        fullWidthMm: 27.99,
+        fullHeightMm: 19.22,
+        maxRes: '4608 × 3164',
+        pitchUm: 6.075,
+        modes: [
+          { name: '4.6K 3:2 Open Gate', wPx: 4608, hPx: 3164, wMm: 28.00, hMm: 19.22, note: 'ARRI ALEV 4 전체 센서 영역 (27.99 × 19.22 mm)' },
+          { name: '4.6K 16:9', wPx: 4608, hPx: 2592, wMm: 28.00, hMm: 15.70, note: '4K(4096×2304) ProRes 다운스케일 시에도 동일 필름백' },
+          { name: '4K 16:9', wPx: 4096, hPx: 2304, wMm: 24.90, hMm: 14.00, note: 'UHD(3840×2160) / 2K(2048×1152) / HD(1920×1080) 다운스케일 동일' },
+          { name: '4K 2:1', wPx: 4096, hPx: 2048, wMm: 24.90, hMm: 12.40 },
+          { name: '3.8K 16:9 (UHD)', wPx: 3840, hPx: 2160, wMm: 23.30, hMm: 13.10 },
+          { name: '3.8K 2.39:1', wPx: 3840, hPx: 1608, wMm: 23.30, hMm: 9.80 },
+          { name: '3.3K 6:5 (Anamorphic)', wPx: 3328, hPx: 2790, wMm: 20.22, hMm: 16.95, anamorphic: 2.0 },
+          { name: '2.7K 8:9 (Anamorphic)', wPx: 2743, hPx: 3086, wMm: 16.70, hMm: 18.70, anamorphic: 2.0 },
+          { name: '2K 16:9 S16', wPx: 2048, hPx: 1152, wMm: 12.40, hMm: 7.00 },
+          { name: 'HD 16:9 S16', wPx: 1920, hPx: 1080, wMm: 11.70, hMm: 6.60 }
+        ]
+      },
+      {
+        id: 'arri-alexa-mini-lf',
+        brand: 'ARRI',
+        name: 'ALEXA Mini LF / ALEXA LF',
+        era: '최신',
+        sensorClass: 'VV / LF',
+        fullWidthMm: 36.70,
+        fullHeightMm: 25.54,
+        maxRes: '4448 × 3096',
+        pitchUm: 8.25,
+        modes: [
+          { name: '4.5K LF 3:2 Open Gate', wPx: 4448, hPx: 3096, wMm: 36.70, hMm: 25.54, note: 'ProRes 컨테이너는 4480×3096 (유효 이미지 4448×3096)' },
+          { name: '4.5K LF 2.39:1', wPx: 4448, hPx: 1856, wMm: 36.70, hMm: 15.31, note: 'ProRes 컨테이너는 4480×1856 (유효 이미지 4448×1856)' },
+          { name: '4.3K LF 16:9', wPx: 4320, hPx: 2430, wMm: 35.64, hMm: 20.05, note: '출력 파일은 UHD(3840×2160) 또는 HD(1920×1080)로 다운스케일' },
+          { name: '3.8K LF 16:9 (UHD)', wPx: 3840, hPx: 2160, wMm: 31.68, hMm: 17.82, note: '2048×1152 / 1920×1080 출력 시에도 동일 필름백' },
+          { name: '2.8K LF 1:1', wPx: 2880, hPx: 2880, wMm: 23.76, hMm: 23.76, note: 'ProRes 컨테이너는 3072×3024' },
+          { name: '3.4K S35 3:2', wPx: 3424, hPx: 2202, wMm: 28.25, hMm: 18.16 },
+          { name: '3.2K S35 16:9', wPx: 3200, hPx: 1800, wMm: 26.40, hMm: 14.85 },
+          { name: '2.8K S35 4:3', wPx: 2880, hPx: 2160, wMm: 23.76, hMm: 17.81 },
+          { name: '2.8K S35 16:9', wPx: 2880, hPx: 1620, wMm: 23.76, hMm: 13.36, note: 'ProRes HD(1920×1080) 출력 시 동일 필름백' }
+        ]
+      },
+      {
+        id: 'arri-alexa-265',
+        brand: 'ARRI',
+        name: 'ALEXA 265 / ALEXA 65',
+        era: '최신',
+        sensorClass: '65mm',
+        fullWidthMm: 54.12,
+        fullHeightMm: 25.58,
+        maxRes: '6560 × 3100',
+        pitchUm: 8.25,
+        modes: [
+          { name: '6.5K 2.12:1 Open Gate', wPx: 6560, hPx: 3100, wMm: 54.12, hMm: 25.58, note: '65mm 풀 센서 (Image Circle Ø 59.86 mm)' },
+          { name: '5.1K 1.65:1', wPx: 5120, hPx: 3100, wMm: 42.24, hMm: 25.58 },
+          { name: '4.5K LF 3:2', wPx: 4448, hPx: 3096, wMm: 36.70, hMm: 25.54 }
+        ]
+      },
+      {
+        id: 'arri-alexa-mini',
+        brand: 'ARRI',
+        name: 'ALEXA Mini (S35)',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 28.25,
+        fullHeightMm: 18.17,
+        maxRes: '3424 × 2202',
+        pitchUm: 8.25,
+        modes: [
+          { name: '3.4K Open Gate', wPx: 3424, hPx: 2202, wMm: 28.25, hMm: 18.17 },
+          { name: '3.2K 16:9 / 4K UHD', wPx: 3200, hPx: 1800, wMm: 26.40, hMm: 14.85, note: 'ProRes 4K UHD(3840×2160)는 3.2K 영역을 업스케일(동일 필름백)' },
+          { name: '2.8K 16:9 (ARRIRAW / HD)', wPx: 2880, hPx: 1620, wMm: 23.76, hMm: 13.37, note: 'ProRes HD(1920×1080) 촬영 시 동일 센서 영역 사용' },
+          { name: '2K 16:9', wPx: 2868, hPx: 1612, wMm: 23.66, hMm: 13.30, note: '출력 파일 2048×1152' },
+          { name: '2.8K 4:3', wPx: 2880, hPx: 2160, wMm: 23.76, hMm: 17.82, note: 'ProRes 컨테이너 2944×2160' },
+          { name: '2.39:1 2K Anamorphic', wPx: 2560, hPx: 2145, wMm: 21.12, hMm: 17.70, anamorphic: 2.0, note: '디스퀴즈 출력 2048×858' },
+          { name: 'HD Anamorphic', wPx: 1920, hPx: 2160, wMm: 15.84, hMm: 17.82, anamorphic: 2.0, note: '디스퀴즈 출력 1920×1080' },
+          { name: 'S16 HD', wPx: 1600, hPx: 900, wMm: 13.20, hMm: 7.43 }
+        ]
+      },
+      {
+        id: 'arri-alexa-sxt-xt',
+        brand: 'ARRI',
+        name: 'ALEXA SXT / XT / XR / Classic',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 28.25,
+        fullHeightMm: 18.17,
+        maxRes: '3424 × 2202',
+        pitchUm: 8.25,
+        modes: [
+          { name: '3.4K Open Gate (SXT / XT)', wPx: 3424, hPx: 2202, wMm: 28.25, hMm: 18.17, note: 'ALEXA XT Open Gate(3414×2198) 동일 28.25 × 18.17 mm' },
+          { name: '4K Cine Open Gate (SXT)', wPx: 4096, hPx: 2636, wMm: 28.17, hMm: 18.13 },
+          { name: '3.2K 16:9 / 4K UHD', wPx: 3200, hPx: 1800, wMm: 26.40, hMm: 14.85, note: '4K UHD(3840×2160) 동일 필름백' },
+          { name: '2.8K 4:3 Full', wPx: 2880, hPx: 2160, wMm: 23.76, hMm: 17.82 },
+          { name: '2.8K / 2K / HD 16:9', wPx: 2880, hPx: 1620, wMm: 23.76, hMm: 13.37, note: '2048×1152 및 1920×1080 HD 동일 필름백' }
+        ]
+      },
+      {
+        id: 'arri-amira',
+        brand: 'ARRI',
+        name: 'AMIRA (Premium / Advanced)',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 26.40,
+        fullHeightMm: 14.85,
+        maxRes: '3200 × 1800',
+        pitchUm: 8.25,
+        modes: [
+          { name: '3.2K / 4K UHD 16:9', wPx: 3840, hPx: 2160, wMm: 26.40, hMm: 14.85, note: '3200×1800 영역에서 UHD 업스케일' },
+          { name: 'HD 16:9', wPx: 1920, hPx: 1080, wMm: 23.76, hMm: 13.37 },
+          { name: 'S16 HD', wPx: 1920, hPx: 1080, wMm: 13.20, hMm: 7.43 }
+        ]
+      },
+
+      // ===================== SONY =====================
+      {
+        id: 'sony-venice-2-8k',
+        brand: 'Sony',
+        name: 'VENICE 2 (8K)',
+        era: '최신',
+        sensorClass: 'Full Frame',
+        fullWidthMm: 35.90,
+        fullHeightMm: 24.00,
+        maxRes: '8640 × 5760',
+        modes: [
+          { name: '8.6K 3:2 (Full Frame)', wPx: 8640, hPx: 5760, wMm: 35.90, hMm: 24.00 },
+          { name: '8.6K 17:9 (Full Frame)', wPx: 8640, hPx: 4556, wMm: 35.90, hMm: 19.00 },
+          { name: '8.2K 17:9 (Full Frame)', wPx: 8192, hPx: 4320, wMm: 34.10, hMm: 18.00, note: 'ProRes 4K(4096×2160) 내부 녹화 시 동일 필름백' },
+          { name: '8.2K 2.39:1 (Full Frame)', wPx: 8192, hPx: 3432, wMm: 34.10, hMm: 14.30 },
+          { name: '8.1K 16:9 (Full Frame)', wPx: 8100, hPx: 4556, wMm: 33.80, hMm: 19.00 },
+          { name: '7.6K 16:9 (Full Frame)', wPx: 7680, hPx: 4320, wMm: 32.00, hMm: 18.00, note: 'ProRes QFHD(3840×2160) 내부 녹화 시 동일 필름백' },
+          { name: '5.8K 6:5 (S35 Anamorphic)', wPx: 5792, hPx: 4854, wMm: 24.10, hMm: 20.20, anamorphic: 2.0 },
+          { name: '5.8K 4:3 (S35 Anamorphic)', wPx: 5792, hPx: 4276, wMm: 24.10, hMm: 17.80, anamorphic: 2.0 },
+          { name: '5.8K 17:9 (Super 35)', wPx: 5792, hPx: 3056, wMm: 24.10, hMm: 12.70, note: 'ProRes 4K(4096×2160) S35 모드와 동일 필름백' },
+          { name: '5.5K 2.39:1 (Super 35)', wPx: 5480, hPx: 2296, wMm: 22.80, hMm: 9.55 },
+          { name: '5.4K 16:9 (Super 35)', wPx: 5434, hPx: 3056, wMm: 22.60, hMm: 12.70 }
+        ]
+      },
+      {
+        id: 'sony-venice-2-6k',
+        brand: 'Sony',
+        name: 'VENICE 2 (6K) / VENICE',
+        era: '최신',
+        sensorClass: 'Full Frame',
+        fullWidthMm: 35.90,
+        fullHeightMm: 24.00,
+        maxRes: '6048 × 4032',
+        modes: [
+          { name: '6K 3:2 (Full Frame)', wPx: 6048, hPx: 4032, wMm: 35.90, hMm: 24.00 },
+          { name: '6K 1.85:1 (Full Frame)', wPx: 6054, hPx: 3272, wMm: 36.00, hMm: 19.40 },
+          { name: '6K 17:9 (Full Frame)', wPx: 6054, hPx: 3192, wMm: 36.00, hMm: 19.00 },
+          { name: '6K 2.39:1 (Full Frame)', wPx: 6048, hPx: 2534, wMm: 35.90, hMm: 15.00 },
+          { name: '5.7K 16:9 (Full Frame)', wPx: 5674, hPx: 3192, wMm: 33.70, hMm: 19.00 },
+          { name: '4K 6:5 (S35 Anamorphic)', wPx: 4096, hPx: 3432, wMm: 24.30, hMm: 20.40, anamorphic: 2.0 },
+          { name: '4K 4:3 (S35 Anamorphic)', wPx: 4096, hPx: 3024, wMm: 24.30, hMm: 18.00, anamorphic: 2.0 },
+          { name: '4K 17:9 (Super 35)', wPx: 4096, hPx: 2160, wMm: 24.30, hMm: 12.80 },
+          { name: '4K 2.39:1 (Super 35)', wPx: 4096, hPx: 1716, wMm: 24.30, hMm: 10.30 },
+          { name: '3.8K 16:9 (Super 35)', wPx: 3840, hPx: 2160, wMm: 22.80, hMm: 12.80 }
+        ]
+      },
+      {
+        id: 'sony-burano',
+        brand: 'Sony',
+        name: 'BURANO',
+        era: '최신',
+        sensorClass: 'Full Frame',
+        fullWidthMm: 35.90,
+        fullHeightMm: 20.20,
+        maxRes: '8632 × 4856',
+        modes: [
+          { name: 'FF 8.6K 16:9', wPx: 8632, hPx: 4856, wMm: 35.90, hMm: 20.20 },
+          { name: 'FF 8.6K 17:9', wPx: 8632, hPx: 4552, wMm: 35.90, hMm: 18.90 },
+          { name: 'FF 5.8K 6:5 (Anamorphic)', wPx: 5828, hPx: 4856, wMm: 24.20, hMm: 20.20, anamorphic: 2.0 },
+          { name: 'FFc 6K 16:9', wPx: 6052, hPx: 3404, wMm: 33.60, hMm: 18.90 },
+          { name: 'FFc 6K 17:9', wPx: 6052, hPx: 3192, wMm: 33.60, hMm: 17.70 },
+          { name: 'FFc 3.8K 16:9', wPx: 3840, hPx: 2160, wMm: 32.00, hMm: 18.00 },
+          { name: 'S35 5.8K 16:9', wPx: 5760, hPx: 3240, wMm: 24.00, hMm: 13.50 },
+          { name: 'S35 5.8K 17:9', wPx: 5760, hPx: 3036, wMm: 24.00, hMm: 12.60 },
+          { name: 'S35 4.3K 4:3 (Anamorphic)', wPx: 4256, hPx: 3192, wMm: 23.60, hMm: 17.70, anamorphic: 2.0 },
+          { name: 'S35c 4K 17:9', wPx: 4096, hPx: 2160, wMm: 17.00, hMm: 9.00 },
+          { name: 'S35c 3.8K 16:9', wPx: 3840, hPx: 2160, wMm: 16.00, hMm: 9.00 },
+          { name: 'S35 1.9K 16:9', wPx: 1920, hPx: 1080, wMm: 24.00, hMm: 13.50 }
+        ]
+      },
+      {
+        id: 'sony-fx6-fx3',
+        brand: 'Sony',
+        name: 'FX6 / FX3',
+        era: '최신',
+        sensorClass: 'Full Frame',
+        fullWidthMm: 35.60,
+        fullHeightMm: 23.80,
+        maxRes: '4096 × 2160',
+        modes: [
+          { name: 'Full Frame 4K DCI 17:9', wPx: 4096, hPx: 2160, wMm: 35.60, hMm: 18.77, note: '35.6×23.8mm 센서 기준 17:9 유효 높이 (SteadyShot OFF 기준)' },
+          { name: 'Full Frame UHD 16:9', wPx: 3840, hPx: 2160, wMm: 35.60, hMm: 20.03, note: '35.6×23.8mm 센서 기준 16:9 유효 높이 (Active IBIS 사용 시 크롭 주의)' }
+        ]
+      },
+      {
+        id: 'sony-f55-f5',
+        brand: 'Sony',
+        name: 'PMW-F55 / F5',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 27.10,
+        fullHeightMm: 14.29,
+        maxRes: '4096 × 2160',
+        modes: [
+          { name: '4K DCI 17:9', wPx: 4096, hPx: 2160, wMm: 27.10, hMm: 14.29, note: '2K(2048×1080) 전체 영역 리드아웃 시 동일' },
+          { name: 'QFHD / UHD 16:9', wPx: 3840, hPx: 2160, wMm: 25.41, hMm: 14.29, note: 'HD(1920×1080) 동일 필름백' }
+        ]
+      },
+      {
+        id: 'sony-fs7',
+        brand: 'Sony',
+        name: 'PXW-FS7 / FS7 II',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 25.50,
+        fullHeightMm: 15.60,
+        maxRes: '4096 × 2160',
+        modes: [
+          { name: '4K DCI 17:9', wPx: 4096, hPx: 2160, wMm: 25.50, hMm: 15.60 },
+          { name: '4K UHD 16:9', wPx: 3840, hPx: 2160, wMm: 23.91, hMm: 13.45 }
+        ]
+      },
+
+      // ===================== RED =====================
+      {
+        id: 'red-v-raptor-x-8k-vv',
+        brand: 'RED',
+        name: 'V-RAPTOR [X] 8K VV / V-RAPTOR 8K VV',
+        era: '최신',
+        sensorClass: 'VV / LF',
+        fullWidthMm: 40.96,
+        fullHeightMm: 21.60,
+        maxRes: '8192 × 4320',
+        pitchUm: 5.0,
+        modes: [
+          { name: '8K 17:9 (Full Format)', wPx: 8192, hPx: 4320, wMm: 40.96, hMm: 21.60, note: '정확한 5.0 μm 픽셀 피치 (1:1 센서 크롭 구조)' },
+          { name: '8K 2.4:1', wPx: 8192, hPx: 3456, wMm: 40.96, hMm: 17.28 },
+          { name: '8K 16:9', wPx: 7680, hPx: 4320, wMm: 38.40, hMm: 21.60 },
+          { name: '8K 6:5 (Anamorphic)', wPx: 5184, hPx: 4320, wMm: 25.92, hMm: 21.60, anamorphic: 2.0 },
+          { name: '7K 17:9', wPx: 7168, hPx: 3780, wMm: 35.84, hMm: 18.90 },
+          { name: '6K 17:9', wPx: 6144, hPx: 3240, wMm: 30.72, hMm: 16.20 },
+          { name: '5K 17:9', wPx: 5120, hPx: 2700, wMm: 25.60, hMm: 13.50 },
+          { name: '5K 16:9', wPx: 4800, hPx: 2700, wMm: 24.00, hMm: 13.50 },
+          { name: '4K 17:9', wPx: 4096, hPx: 2160, wMm: 20.48, hMm: 10.80 },
+          { name: '4K 16:9', wPx: 3840, hPx: 2160, wMm: 19.20, hMm: 10.80 },
+          { name: '2K 17:9', wPx: 2048, hPx: 1080, wMm: 10.24, hMm: 5.40 }
+        ]
+      },
+      {
+        id: 'red-v-raptor-8k-s35',
+        brand: 'RED',
+        name: 'V-RAPTOR 8K S35',
+        era: '최신',
+        sensorClass: 'Super 35',
+        fullWidthMm: 26.21,
+        fullHeightMm: 13.82,
+        maxRes: '8192 × 4320',
+        pitchUm: 3.2,
+        modes: [
+          { name: '8K 17:9', wPx: 8192, hPx: 4320, wMm: 26.21, hMm: 13.82 },
+          { name: '8K 2:1', wPx: 8192, hPx: 4096, wMm: 26.21, hMm: 13.11 },
+          { name: '6K 17:9', wPx: 6144, hPx: 3240, wMm: 19.66, hMm: 10.37 },
+          { name: '4K 17:9', wPx: 4096, hPx: 2160, wMm: 13.11, hMm: 6.91 },
+          { name: '2K 17:9', wPx: 2048, hPx: 1080, wMm: 6.55, hMm: 3.46 }
+        ]
+      },
+      {
+        id: 'red-komodo-x',
+        brand: 'RED',
+        name: 'KOMODO-X 6K / KOMODO 6K',
+        era: '최신',
+        sensorClass: 'Super 35',
+        fullWidthMm: 27.03,
+        fullHeightMm: 14.26,
+        maxRes: '6144 × 3240',
+        pitchUm: 4.4,
+        modes: [
+          { name: '6K 17:9', wPx: 6144, hPx: 3240, wMm: 27.03, hMm: 14.26, note: 'Global Shutter Super 35 CMOS' },
+          { name: '5K 17:9', wPx: 5120, hPx: 2700, wMm: 22.53, hMm: 11.88 },
+          { name: '4K 17:9', wPx: 4096, hPx: 2160, wMm: 18.02, hMm: 9.50 },
+          { name: '2K 17:9', wPx: 2048, hPx: 1080, wMm: 9.01, hMm: 4.75 }
+        ]
+      },
+      {
+        id: 'red-monstro-8k-vv',
+        brand: 'RED',
+        name: 'WEAPON MONSTRO 8K VV (DSMC2)',
+        era: '클래식',
+        sensorClass: 'VV / LF',
+        fullWidthMm: 40.96,
+        fullHeightMm: 21.60,
+        maxRes: '8192 × 4320',
+        pitchUm: 5.0,
+        modes: [
+          { name: '8K Full Format', wPx: 8192, hPx: 4320, wMm: 40.96, hMm: 21.60 },
+          { name: '8K 2.4:1 WS', wPx: 8192, hPx: 3456, wMm: 40.96, hMm: 17.28 },
+          { name: '7K Full Format', wPx: 7168, hPx: 3780, wMm: 35.84, hMm: 18.90 },
+          { name: '6K Full Format', wPx: 6144, hPx: 3240, wMm: 30.72, hMm: 16.20 },
+          { name: '5K Full Format', wPx: 5120, hPx: 2700, wMm: 25.60, hMm: 13.50 },
+          { name: '4K Full Format', wPx: 4096, hPx: 2160, wMm: 20.48, hMm: 10.80 },
+          { name: '2K Full Format', wPx: 2048, hPx: 1080, wMm: 10.24, hMm: 5.40 }
+        ]
+      },
+      {
+        id: 'red-helium-8k-s35',
+        brand: 'RED',
+        name: 'WEAPON / EPIC-W HELIUM 8K S35',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 29.90,
+        fullHeightMm: 15.77,
+        maxRes: '8192 × 4320',
+        pitchUm: 3.65,
+        modes: [
+          { name: '8K Full Format', wPx: 8192, hPx: 4320, wMm: 29.90, hMm: 15.77 },
+          { name: '7K Full Format', wPx: 7168, hPx: 3780, wMm: 26.16, hMm: 13.80 },
+          { name: '6K Full Format', wPx: 6144, hPx: 3240, wMm: 22.43, hMm: 11.83 },
+          { name: '5K Full Format', wPx: 5120, hPx: 2700, wMm: 18.69, hMm: 9.86 },
+          { name: '4K Full Format', wPx: 4096, hPx: 2160, wMm: 14.95, hMm: 7.88 },
+          { name: '2K Full Format', wPx: 2048, hPx: 1080, wMm: 7.48, hMm: 3.94 }
+        ]
+      },
+      {
+        id: 'red-gemini-5k-s35',
+        brand: 'RED',
+        name: 'EPIC-W GEMINI 5K S35',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 30.72,
+        fullHeightMm: 18.00,
+        maxRes: '5120 × 3000',
+        pitchUm: 6.0,
+        modes: [
+          { name: '5K Full Format', wPx: 5120, hPx: 3000, wMm: 30.72, hMm: 18.00 },
+          { name: '5K 17:9', wPx: 5120, hPx: 2700, wMm: 30.72, hMm: 16.20 },
+          { name: '4K Full Format', wPx: 4096, hPx: 2160, wMm: 24.58, hMm: 12.96 },
+          { name: '2K Full Format', wPx: 2048, hPx: 1080, wMm: 12.29, hMm: 6.48 }
+        ]
+      },
+      {
+        id: 'red-dragon-6k',
+        brand: 'RED',
+        name: 'WEAPON / EPIC DRAGON 6K',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 30.70,
+        fullHeightMm: 15.80,
+        maxRes: '6144 × 3160',
+        pitchUm: 5.0,
+        modes: [
+          { name: '6K Full Format', wPx: 6144, hPx: 3160, wMm: 30.70, hMm: 15.80 },
+          { name: '5K Full Format', wPx: 5120, hPx: 2700, wMm: 25.60, hMm: 13.50 },
+          { name: '4K Full Format', wPx: 4096, hPx: 2160, wMm: 20.48, hMm: 10.80 },
+          { name: '2K Full Format', wPx: 2048, hPx: 1080, wMm: 10.24, hMm: 5.40 }
+        ]
+      },
+
+      // ===================== BLACKMAGIC =====================
+      {
+        id: 'bmd-ursa-cine-17k-65',
+        brand: 'Blackmagic',
+        name: 'URSA Cine 17K 65',
+        era: '최신',
+        sensorClass: '65mm',
+        fullWidthMm: 50.81,
+        fullHeightMm: 23.32,
+        maxRes: '17520 × 8040',
+        pitchUm: 2.9,
+        modes: [
+          { name: '17K 65 Open Gate', wPx: 17520, hPx: 8040, wMm: 50.81, hMm: 23.32, note: '65mm RGBW 멀티스케일 센서 (인-센서 스케일링 시 풀 게이트 유지)' }
+        ]
+      },
+      {
+        id: 'bmd-ursa-cine-12k-lf',
+        brand: 'Blackmagic',
+        name: 'URSA Cine 12K LF / PYXIS 12K',
+        era: '최신',
+        sensorClass: 'Full Frame',
+        fullWidthMm: 35.64,
+        fullHeightMm: 23.32,
+        maxRes: '12288 × 8040',
+        pitchUm: 2.9,
+        modes: [
+          { name: '12K 3:2 Open Gate', wPx: 12288, hPx: 8040, wMm: 35.64, hMm: 23.32, note: '인-센서 스케일링 8K/4K 3:2 모드도 동일 필름백 유지' },
+          { name: '12K 2.4:1', wPx: 12288, hPx: 5112, wMm: 35.64, hMm: 14.82 },
+          { name: '9.6K 6:5 (Anamorphic)', wPx: 9648, hPx: 8040, wMm: 27.98, hMm: 23.32, anamorphic: 2.0 },
+          { name: '8K 2.4:1 (In-Sensor Scale)', wPx: 8192, hPx: 3408, wMm: 35.64, hMm: 14.82, note: '크롭 없이 전체 센서 폭을 8K로 스케일링' }
+        ]
+      },
+      {
+        id: 'bmd-pyxis-6k',
+        brand: 'Blackmagic',
+        name: 'PYXIS 6K',
+        era: '최신',
+        sensorClass: 'Full Frame',
+        fullWidthMm: 36.00,
+        fullHeightMm: 24.00,
+        maxRes: '6048 × 4032',
+        modes: [
+          { name: '6K 3:2 Open Gate', wPx: 6048, hPx: 4032, wMm: 36.00, hMm: 24.00 },
+          { name: '4K DCI 17:9 (Windowed)', wPx: 4096, hPx: 2160, wMm: 24.38, hMm: 12.86, note: '센서 윈도우 크롭 모드' },
+          { name: '2K Super 16 (Windowed)', wPx: 2112, hPx: 1184, wMm: 12.57, hMm: 7.05, note: 'Super 16 윈도우 크롭 모드' }
+        ]
+      },
+      {
+        id: 'bmd-ursa-mini-pro-12k',
+        brand: 'Blackmagic',
+        name: 'URSA Mini Pro 12K',
+        era: '최신',
+        sensorClass: 'Super 35',
+        fullWidthMm: 27.03,
+        fullHeightMm: 14.25,
+        maxRes: '12288 × 6480',
+        modes: [
+          { name: '12K DCI 17:9', wPx: 12288, hPx: 6480, wMm: 27.03, hMm: 14.25, note: '8K DCI(8192×4320) / 4K DCI(4096×2160) 풀 센서 스케일링 시 동일' },
+          { name: '12K 16:9', wPx: 11520, hPx: 6480, wMm: 25.34, hMm: 14.25 },
+          { name: '12K 2.4:1', wPx: 12288, hPx: 5112, wMm: 27.03, hMm: 11.24 },
+          { name: '6K Super 16 (Crop)', wPx: 6144, hPx: 3240, wMm: 13.52, hMm: 7.13 }
+        ]
+      },
+      {
+        id: 'bmd-ursa-mini-46k',
+        brand: 'Blackmagic',
+        name: 'URSA Mini Pro 4.6K G2 / 4.6K',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 25.34,
+        fullHeightMm: 14.25,
+        maxRes: '4608 × 2592',
+        modes: [
+          { name: '4.6K Full Sensor 16:9', wPx: 4608, hPx: 2592, wMm: 25.34, hMm: 14.25 },
+          { name: '4K DCI (Windowed)', wPx: 4096, hPx: 2160, wMm: 22.52, hMm: 11.88 },
+          { name: 'UHD 16:9 (Windowed)', wPx: 3840, hPx: 2160, wMm: 21.12, hMm: 11.88 }
+        ]
+      },
+      {
+        id: 'bmd-bmpcc-6k',
+        brand: 'Blackmagic',
+        name: 'Pocket Cinema Camera 6K / 6K Pro',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 23.10,
+        fullHeightMm: 12.99,
+        maxRes: '6144 × 3456',
+        modes: [
+          { name: '6K Full 16:9', wPx: 6144, hPx: 3456, wMm: 23.10, hMm: 12.99 },
+          { name: '6K 2.4:1', wPx: 6144, hPx: 2560, wMm: 23.10, hMm: 9.62 },
+          { name: '5.7K 17:9', wPx: 5744, hPx: 3024, wMm: 21.60, hMm: 11.37 },
+          { name: '4K DCI (Windowed)', wPx: 4096, hPx: 2160, wMm: 15.40, hMm: 8.12 }
+        ]
+      },
+      {
+        id: 'bmd-bmpcc-4k',
+        brand: 'Blackmagic',
+        name: 'Pocket Cinema Camera 4K',
+        era: '클래식',
+        sensorClass: 'MFT / Action',
+        fullWidthMm: 18.96,
+        fullHeightMm: 10.00,
+        maxRes: '4096 × 2160',
+        modes: [
+          { name: '4K DCI 17:9', wPx: 4096, hPx: 2160, wMm: 18.96, hMm: 10.00 },
+          { name: 'Ultra HD 16:9', wPx: 3840, hPx: 2160, wMm: 17.78, hMm: 10.00 },
+          { name: '2.6K 16:9 (Windowed)', wPx: 2688, hPx: 1512, wMm: 12.44, hMm: 7.00 }
+        ]
+      },
+
+      // ===================== CANON =====================
+      {
+        id: 'canon-eos-c400',
+        brand: 'Canon',
+        name: 'EOS C400 / C80',
+        era: '최신',
+        sensorClass: 'Full Frame',
+        fullWidthMm: 36.00,
+        fullHeightMm: 19.00,
+        maxRes: '6000 × 3164',
+        modes: [
+          { name: '6K DCI 17:9', wPx: 6000, hPx: 3164, wMm: 36.00, hMm: 19.00 },
+          { name: '4K DCI 17:9 (Oversampled)', wPx: 4096, hPx: 2160, wMm: 36.00, hMm: 19.00, note: '6K 풀프레임 오버샘플링(동일 필름백)' }
+        ]
+      },
+      {
+        id: 'canon-eos-c500-mk2',
+        brand: 'Canon',
+        name: 'EOS C500 Mark II / C700 FF',
+        era: '최신',
+        sensorClass: 'Full Frame',
+        fullWidthMm: 38.10,
+        fullHeightMm: 20.10,
+        maxRes: '5952 × 3140',
+        modes: [
+          { name: '5.9K Full Frame 17:9', wPx: 5952, hPx: 3140, wMm: 38.10, hMm: 20.10, note: '4K DCI(4096×2160) 풀프레임 다운샘플링 시 동일 필름백' }
+        ]
+      },
+      {
+        id: 'canon-eos-r5c',
+        brand: 'Canon',
+        name: 'EOS R5 C',
+        era: '최신',
+        sensorClass: 'Full Frame',
+        fullWidthMm: 36.00,
+        fullHeightMm: 24.00,
+        maxRes: '8192 × 4320',
+        modes: [
+          { name: '8K DCI 17:9 (Full Frame)', wPx: 8192, hPx: 4320, wMm: 36.00, hMm: 18.98, note: '4K DCI(4096×2160) 풀프레임 오버샘플링 동일' }
+        ]
+      },
+      {
+        id: 'canon-eos-c300-mk3',
+        brand: 'Canon',
+        name: 'EOS C300 Mark III / C70 / C700 / C500',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 26.20,
+        fullHeightMm: 13.80,
+        maxRes: '4096 × 2160',
+        modes: [
+          { name: '4K DCI 17:9 (Super 35)', wPx: 4096, hPx: 2160, wMm: 26.20, hMm: 13.80 },
+          { name: '4.5K RAW (C700 External)', wPx: 4512, hPx: 2376, wMm: 26.20, hMm: 13.80 }
+        ]
+      },
+      {
+        id: 'canon-eos-c300-mk2',
+        brand: 'Canon',
+        name: 'EOS C300 Mark II / C300',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 24.60,
+        fullHeightMm: 13.80,
+        maxRes: '4096 × 2160',
+        modes: [
+          { name: '4K DCI / UHD / HD (Super 35)', wPx: 4096, hPx: 2160, wMm: 24.60, hMm: 13.80 }
+        ]
+      },
+
+      // ===================== PANASONIC =====================
+      {
+        id: 'panasonic-varicam-35',
+        brand: 'Panasonic',
+        name: 'VariCam 35 / Pure / LT',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 23.60,
+        fullHeightMm: 13.30,
+        maxRes: '4096 × 2160',
+        modes: [
+          { name: '4K DCI 17:9', wPx: 4096, hPx: 2160, wMm: 23.60, hMm: 13.30 },
+          { name: 'UHD 16:9 / 2K / HD', wPx: 3840, hPx: 2160, wMm: 23.60, hMm: 13.30 }
+        ]
+      },
+      {
+        id: 'panasonic-s1h',
+        brand: 'Panasonic',
+        name: 'Lumix S1H',
+        era: '최신',
+        sensorClass: 'Full Frame',
+        fullWidthMm: 35.60,
+        fullHeightMm: 23.80,
+        maxRes: '5952 × 3988',
+        modes: [
+          { name: '6K 3:2 Open Gate', wPx: 5952, hPx: 3988, wMm: 35.60, hMm: 23.80 }
+        ]
+      },
+      {
+        id: 'panasonic-gh5',
+        brand: 'Panasonic',
+        name: 'Lumix GH5 / GH4',
+        era: '클래식',
+        sensorClass: 'MFT / Action',
+        fullWidthMm: 17.30,
+        fullHeightMm: 13.00,
+        maxRes: '4096 × 2160',
+        modes: [
+          { name: '4K DCI 17:9', wPx: 4096, hPx: 2160, wMm: 17.30, hMm: 9.12 },
+          { name: 'UHD 16:9', wPx: 3840, hPx: 2160, wMm: 17.30, hMm: 9.73 }
+        ]
+      },
+
+      // ===================== PANAVISION =====================
+      {
+        id: 'panavision-dxl2',
+        brand: 'Panavision',
+        name: 'Millennium DXL2',
+        era: '최신',
+        sensorClass: 'VV / LF',
+        fullWidthMm: 40.96,
+        fullHeightMm: 21.60,
+        maxRes: '8192 × 4320',
+        pitchUm: 5.0,
+        modes: [
+          { name: '8K Open Gate (1.9:1)', wPx: 8192, hPx: 4320, wMm: 40.96, hMm: 21.60, note: 'RED Monstro 8K VV 센서 기반' },
+          { name: '8K 2.4:1 WS', wPx: 8192, hPx: 3456, wMm: 40.96, hMm: 17.28 },
+          { name: '8K 16:9', wPx: 7680, hPx: 4320, wMm: 38.40, hMm: 21.60 },
+          { name: '8K 6:5 (2x Anamorphic)', wPx: 5184, hPx: 4320, wMm: 25.92, hMm: 21.60, anamorphic: 2.0 },
+          { name: '7K 1.9:1', wPx: 7168, hPx: 3780, wMm: 35.84, hMm: 18.90 },
+          { name: '6K 1.9:1', wPx: 6144, hPx: 3240, wMm: 30.72, hMm: 16.20 },
+          { name: '5K S35 16:9', wPx: 4800, hPx: 2700, wMm: 24.00, hMm: 13.50 },
+          { name: '4K 1.9:1', wPx: 4096, hPx: 2160, wMm: 20.48, hMm: 10.80 }
+        ]
+      },
+
+      // ===================== PHANTOM (VISION RESEARCH) =====================
+      {
+        id: 'phantom-flex4k',
+        brand: 'Phantom',
+        name: 'Vision Research Phantom Flex4K / GS',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 27.60,
+        fullHeightMm: 15.50,
+        maxRes: '4096 × 2304',
+        modes: [
+          { name: '4K Native 16:9', wPx: 4096, hPx: 2304, wMm: 27.60, hMm: 15.50, note: 'UHD Overscan / HD Scaled 시에도 동일 27.6 × 15.5 mm' },
+          { name: '4K Native DCI 17:9', wPx: 4096, hPx: 2160, wMm: 27.60, hMm: 14.50 },
+          { name: '4K Native 1.85:1', wPx: 4096, hPx: 2216, wMm: 27.60, hMm: 14.90 },
+          { name: '4K Native 2.39:1', wPx: 4096, hPx: 1712, wMm: 27.60, hMm: 11.50 },
+          { name: '4K Anamorphic 2.0x', wPx: 2752, hPx: 2304, wMm: 27.60, hMm: 15.50, anamorphic: 2.0 },
+          { name: 'UHD 16:9 (Cropped)', wPx: 3840, hPx: 2160, wMm: 25.80, hMm: 14.50 },
+          { name: '2K Native 4:3', wPx: 2048, hPx: 1536, wMm: 13.80, hMm: 10.40 },
+          { name: '720p 16:9 (Scaled)', wPx: 1280, hPx: 720, wMm: 13.80, hMm: 7.80 },
+          { name: '720p 16:9 (Cropped)', wPx: 1280, hPx: 720, wMm: 8.60, hMm: 4.90 }
+        ]
+      },
+
+      // ===================== DJI / ACTION =====================
+      {
+        id: 'dji-x9-8k',
+        brand: 'DJI / Action',
+        name: 'DJI Inspire 3 / Ronin 4D (Zenmuse X9-8K)',
+        era: '최신',
+        sensorClass: 'Full Frame',
+        fullWidthMm: 35.90,
+        fullHeightMm: 23.90,
+        maxRes: '8192 × 4320',
+        modes: [
+          { name: '8K 17:9 Full Frame', wPx: 8192, hPx: 4320, wMm: 35.90, hMm: 18.93, note: '드론/짐벌 항공샷 8K 풀프레임 표준' },
+          { name: '8K 2.39:1 Full Frame', wPx: 8192, hPx: 3432, wMm: 36.00, hMm: 15.10 }
+        ]
+      },
+      {
+        id: 'dji-x7',
+        brand: 'DJI / Action',
+        name: 'DJI Inspire 2 (Zenmuse X7)',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 23.50,
+        fullHeightMm: 15.60,
+        maxRes: '6016 × 3200',
+        modes: [
+          { name: 'Full Sensor (Photo / 3:2)', wPx: 6016, hPx: 4008, wMm: 23.50, hMm: 15.60 },
+          { name: 'UHD / HD 16:9', wPx: 3840, hPx: 2160, wMm: 23.50, hMm: 13.22 }
+        ]
+      },
+      {
+        id: 'gopro-hero',
+        brand: 'DJI / Action',
+        name: 'GoPro HERO Black (1/2.3" 16:9)',
+        era: '클래식',
+        sensorClass: 'MFT / Action',
+        fullWidthMm: 6.17,
+        fullHeightMm: 3.47,
+        maxRes: '3840 × 2160',
+        modes: [
+          { name: '4K UHD 16:9 (Wide)', wPx: 3840, hPx: 2160, wMm: 6.17, hMm: 3.47, note: 'HERO7 등 클래식 1/2.3" 센서 기준 (렌즈 왜곡 큼)' }
+        ]
+      },
+
+      // ===================== FILM FORMATS =====================
+      {
+        id: 'film-35mm-s35',
+        brand: 'Film',
+        name: '35mm Motion Picture Film (Super 35)',
+        era: '클래식',
+        sensorClass: 'Super 35',
+        fullWidthMm: 24.89,
+        fullHeightMm: 18.67,
+        maxRes: '4096 × 3112',
+        modes: [
+          { name: 'Super 35 4-Perf Full Aperture', wPx: 4096, hPx: 3112, wMm: 24.89, hMm: 18.67, note: '아날로그 35mm 풀 게이트 스캔 표준' },
+          { name: 'Super 35 3-Perf', wPx: 4096, hPx: 2418, wMm: 24.90, hMm: 14.70 }
+        ]
+      }
+    ];
+
+    const BRANDS = ['ALL', 'ARRI', 'Sony', 'RED', 'Blackmagic', 'Canon', 'Panasonic', 'Panavision', 'Phantom', 'DJI / Action', 'Film'];
+    const SENSOR_CLASSES = ['ALL', '65mm', 'VV / LF', 'Full Frame', 'Super 35', 'MFT / Action'];
+
+    const FOCAL_PRESETS = [18, 24, 35, 50, 85, 135];
+    const SQUEEZE_PRESETS = [1.0, 1.33, 1.5, 1.8, 2.0];
+    const OVERSCAN_PRESETS = [0, 5, 10, 15];
+
+    // =========================================================================
+    // Application State
+    // =========================================================================
+    const state = {
+      brand: 'ALL',
+      sensorClass: 'ALL',
+      query: '',
+      cameraId: 'arri-alexa-35',
+      modeIndex: 0,
+      focalLength: 35,
+      squeeze: 1.0,
+      overscanPct: 0,
+      showFFRef: true,
+      pins: loadPins(),
+      pinsOpen: false
+    };
+
+    function loadPins() {
+      try {
+        const raw = localStorage.getItem('vfx_filmback_pins_v1');
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function savePins() {
+      try {
+        localStorage.setItem('vfx_filmback_pins_v1', JSON.stringify(state.pins));
+      } catch (e) {
+        // Ignore storage errors in sandboxed iframes
+      }
+    }
+
+    // =========================================================================
+    // Helpers
+    // =========================================================================
+    function getSelectedCamera() {
+      return CAMERAS.find(c => c.id === state.cameraId) || CAMERAS[0];
+    }
+
+    function getSelectedMode() {
+      const cam = getSelectedCamera();
+      return cam.modes[state.modeIndex] || cam.modes[0];
+    }
+
+    function mmToIn(mm) {
+      return mm / 25.4;
+    }
+
+    function calcFovDeg(dimMm, focalMm) {
+      if (!focalMm || focalMm <= 0 || !dimMm || dimMm <= 0) return 0;
+      return 2 * Math.atan(dimMm / (2 * focalMm)) * (180 / Math.PI);
+    }
+
+    function roundEven(val) {
+      return Math.max(2, Math.round(val / 2) * 2);
+    }
+
+    function copyText(text, label) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(label || '복사되었습니다')).catch(() => fallbackCopy(text, label));
+      } else {
+        fallbackCopy(text, label);
+      }
+    }
+
+    function fallbackCopy(text, label) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(label || '복사되었습니다');
+      } catch (e) {
+        showToast('복사에 실패했습니다');
+      }
+      document.body.removeChild(ta);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const msgEl = document.getElementById('toastMsg');
+      msgEl.textContent = msg;
+      toast.classList.remove('opacity-0', 'translate-y-4');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4');
+        toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2000);
+    }
+
+    // =========================================================================
+    // Filtering & Search
+    // =========================================================================
+    function matchesCameraFilter(cam) {
+      if (state.brand !== 'ALL' && cam.brand !== state.brand) return false;
+      if (state.sensorClass !== 'ALL' && cam.sensorClass !== state.sensorClass) return false;
+      const q = state.query.trim().toLowerCase();
+      if (!q) return true;
+      const hay = `${cam.brand} ${cam.name} ${cam.sensorClass} ${cam.maxRes}`.toLowerCase();
+      if (hay.includes(q)) return true;
+      return cam.modes.some(m => {
+        const mh = `${m.name} ${m.wPx}x${m.hPx} ${m.wPx} ${m.hPx} ${m.wMm} ${m.hMm}`.toLowerCase();
+        return mh.includes(q.replace(/\s+/g, '')) || mh.includes(q);
+      });
+    }
+
+    function getReverseResolutionMatches() {
+      const q = state.query.trim().toLowerCase();
+      if (!q || !/\d{3,}/.test(q)) return [];
+      const normalized = q.replace(/\s*[x×*]\s*/g, 'x');
+      const matches = [];
+      CAMERAS.forEach(cam => {
+        if (state.brand !== 'ALL' && cam.brand !== state.brand) return;
+        if (state.sensorClass !== 'ALL' && cam.sensorClass !== state.sensorClass) return;
+        cam.modes.forEach((m, idx) => {
+          const resStr = `${m.wPx}x${m.hPx}`;
+          if (resStr.includes(normalized) || String(m.wPx).includes(normalized) || String(m.hPx).includes(normalized)) {
+            matches.push({ cam, mode: m, modeIndex: idx });
+          }
+        });
+      });
+      return matches;
+    }
+
+    // =========================================================================
+    // Render Functions
+    // =========================================================================
+    function renderFilters() {
+      const brandWrap = document.getElementById('brandFilters');
+      brandWrap.innerHTML = BRANDS.map(b => {
+        const active = state.brand === b;
+        return `<button data-brand="${b}" type="button" class="rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+          active
+            ? 'bg-cyan-400 text-slate-950 font-bold shadow-sm'
+            : 'bg-studio-bg text-slate-300 border border-studio-border hover:border-slate-500 hover:text-white'
+        }">${b === 'ALL' ? '전체 제조사' : b}</button>`;
+      }).join('');
+
+      const sensorWrap = document.getElementById('sensorFilters');
+      sensorWrap.innerHTML = SENSOR_CLASSES.map(sc => {
+        const active = state.sensorClass === sc;
+        return `<button data-sensor="${sc}" type="button" class="rounded-lg px-2.5 py-1 font-mono text-[11px] font-medium transition ${
+          active
+            ? 'bg-amber-400 text-slate-950 font-bold'
+            : 'bg-studio-bg text-slate-400 border border-studio-border hover:border-slate-500 hover:text-slate-200'
+        }">${sc === 'ALL' ? '전체 센서' : sc}</button>`;
+      }).join('');
+    }
+
+    function renderReverseMatches() {
+      const section = document.getElementById('reverseMatchSection');
+      const list = document.getElementById('reverseMatchList');
+      const countEl = document.getElementById('reverseMatchCount');
+      const matches = getReverseResolutionMatches();
+
+      if (matches.length === 0) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      section.classList.remove('hidden');
+      countEl.textContent = String(matches.length);
+      list.innerHTML = matches.map(item => {
+        const isCurrent = item.cam.id === state.cameraId && item.modeIndex === state.modeIndex;
+        return `
+          <button data-rev-cam="${item.cam.id}" data-rev-mode="${item.modeIndex}" type="button"
+            class="flex flex-col rounded-xl border p-2.5 text-left transition ${
+              isCurrent
+                ? 'border-cyan-400 bg-cyan-500/20'
+                : 'border-studio-border bg-studio-bg/90 hover:border-cyan-400/60 hover:bg-studio-card'
+            }">
+            <div class="flex items-center justify-between gap-2">
+              <span class="truncate text-xs font-bold text-white">${item.cam.brand} ${item.cam.name}</span>
+              <span class="shrink-0 font-mono text-[11px] font-bold text-cyan-300">${item.mode.wMm.toFixed(2)}×${item.mode.hMm.toFixed(2)}</span>
+            </div>
+            <div class="mt-1 flex items-center justify-between gap-2 font-mono text-[11px] text-slate-400">
+              <span class="truncate">${item.mode.name}</span>
+              <span class="shrink-0 text-slate-300">${item.mode.wPx}×${item.mode.hPx}</span>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderCameraList() {
+      const listEl = document.getElementById('cameraList');
+      const countEl = document.getElementById('cameraCountLabel');
+      const filtered = CAMERAS.filter(matchesCameraFilter);
+      countEl.textContent = `${filtered.length}개 기종`;
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="rounded-xl border border-dashed border-studio-border p-6 text-center text-xs text-slate-400">조건에 맞는 카메라가 없습니다. 검색어나 필터를 초기화해 보세요.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(cam => {
+        const active = cam.id === state.cameraId;
+        return `
+          <button data-cam-id="${cam.id}" type="button" class="flex items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition ${
+            active
+              ? 'border-cyan-400 bg-cyan-500/15 shadow-sm shadow-cyan-500/10'
+              : 'border-studio-border/80 bg-studio-bg/70 hover:border-slate-500 hover:bg-studio-card'
+          }">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-slate-300">${cam.brand}</span>
+                <span class="truncate text-sm font-semibold ${active ? 'text-white' : 'text-slate-200'}">${cam.name}</span>
+              </div>
+              <div class="mt-1 flex items-center gap-2 font-mono text-[11px] text-slate-400">
+                <span>${cam.fullWidthMm.toFixed(2)} × ${cam.fullHeightMm.toFixed(2)} mm</span>
+                <span>·</span>
+                <span>${cam.modes.length}개 포맷</span>
+              </div>
+            </div>
+            <span class="shrink-0 rounded-md border border-studio-border bg-studio-panel px-2 py-0.5 font-mono text-[10px] text-cyan-300">${cam.sensorClass}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderModeList() {
+      const cam = getSelectedCamera();
+      const modeListEl = document.getElementById('modeList');
+      document.getElementById('selectedCamShortLabel').textContent = `${cam.brand} ${cam.name}`;
+
+      modeListEl.innerHTML = cam.modes.map((m, idx) => {
+        const active = idx === state.modeIndex;
+        return `
+          <button data-mode-idx="${idx}" type="button" class="group flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 text-left transition ${
+            active
+              ? 'border-cyan-400 bg-cyan-500/15'
+              : 'border-studio-border/70 bg-studio-bg/60 hover:border-slate-500 hover:bg-studio-card'
+          }">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="truncate text-xs font-semibold sm:text-sm ${active ? 'text-white' : 'text-slate-200'}">${m.name}</span>
+                ${m.anamorphic ? `<span class="rounded bg-purple-500/20 px-1.5 py-0.5 font-mono text-[10px] text-purple-300">ANA</span>` : ''}
+              </div>
+              <div class="mt-0.5 font-mono text-[11px] text-slate-400 tabular-nums">${m.wPx} × ${m.hPx} px</div>
+            </div>
+            <div class="shrink-0 text-right font-mono tabular-nums">
+              <div class="text-xs font-bold ${active ? 'text-cyan-300' : 'text-slate-200'}">${m.wMm.toFixed(2)} × ${m.hMm.toFixed(2)} mm</div>
+              <div class="text-[10px] text-slate-400">${mmToIn(m.wMm).toFixed(4)} × ${mmToIn(m.hMm).toFixed(4)} in</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderSensorSvg(cam, mode) {
+      const svg = document.getElementById('sensorSvg');
+      const ffW = 36.0;
+      const ffH = 24.0;
+      const maxW = Math.max(cam.fullWidthMm, state.showFFRef ? ffW : 0);
+      const maxH = Math.max(cam.fullHeightMm, state.showFFRef ? ffH : 0);
+
+      const viewW = 440;
+      const viewH = 200;
+      const padX = 56;
+      const padY = 28;
+      const scale = Math.min((viewW - padX * 2) / maxW, (viewH - padY * 2) / maxH);
+
+      const cx = viewW / 2;
+      const cy = viewH / 2 + 4;
+
+      const fullW = cam.fullWidthMm * scale;
+      const fullH = cam.fullHeightMm * scale;
+      const actW = mode.wMm * scale;
+      const actH = mode.hMm * scale;
+      const refW = ffW * scale;
+      const refH = ffH * scale;
+
+      const areaPct = ((mode.wMm * mode.hMm) / (cam.fullWidthMm * cam.fullHeightMm) * 100);
+      document.getElementById('sensorUsagePct').textContent = `전체 센서 대비 ${Math.min(100, areaPct).toFixed(1)}% 영역 사용`;
+
+      svg.innerHTML = `
+        <!-- Full Camera Sensor Gate -->
+        <rect x="${(cx - fullW / 2).toFixed(1)}" y="${(cy - fullH / 2).toFixed(1)}"
+              width="${fullW.toFixed(1)}" height="${fullH.toFixed(1)}"
+              rx="3" fill="rgba(51, 65, 85, 0.35)" stroke="#64748B" stroke-width="1.2" />
+
+        <!-- Optional 35mm Full Frame Reference -->
+        ${state.showFFRef ? `
+          <rect x="${(cx - refW / 2).toFixed(1)}" y="${(cy - refH / 2).toFixed(1)}"
+                width="${refW.toFixed(1)}" height="${refH.toFixed(1)}"
+                rx="2" fill="none" stroke="#F59E0B" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.8" />
+          <text x="${(cx - refW / 2 + 4).toFixed(1)}" y="${(cy + refH / 2 - 5).toFixed(1)}"
+                fill="#FBBF24" font-size="9" font-family="JetBrains Mono, monospace">35mm FF (36×24)</text>
+        ` : ''}
+
+        <!-- Selected Active Image Area -->
+        <rect x="${(cx - actW / 2).toFixed(1)}" y="${(cy - actH / 2).toFixed(1)}"
+              width="${actW.toFixed(1)}" height="${actH.toFixed(1)}"
+              rx="2" fill="rgba(34, 211, 238, 0.22)" stroke="#22D3EE" stroke-width="2" />
+
+        <!-- Crosshair Center -->
+        <line x1="${(cx - 7).toFixed(1)}" y1="${cy.toFixed(1)}" x2="${(cx + 7).toFixed(1)}" y2="${cy.toFixed(1)}" stroke="#22D3EE" stroke-width="1" opacity="0.7" />
+        <line x1="${cx.toFixed(1)}" y1="${(cy - 7).toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(cy + 7).toFixed(1)}" stroke="#22D3EE" stroke-width="1" opacity="0.7" />
+
+        <!-- Top Width Label -->
+        <text x="${cx.toFixed(1)}" y="${(cy - actH / 2 - 7).toFixed(1)}" text-anchor="middle"
+              fill="#67E8F9" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">${mode.wMm.toFixed(2)} mm</text>
+
+        <!-- Right Height Label -->
+        <text x="${(cx + actW / 2 + 7).toFixed(1)}" y="${(cy + 4).toFixed(1)}" text-anchor="start"
+              fill="#67E8F9" font-size="11" font-weight="700" font-family="JetBrains Mono, monospace">${mode.hMm.toFixed(2)} mm</text>
+      `;
+    }
+
+    function renderResultAndCalculators() {
+      const cam = getSelectedCamera();
+      const mode = getSelectedMode();
+
+      document.getElementById('resBrandBadge').textContent = cam.brand;
+      document.getElementById('resSensorClassBadge').textContent = cam.sensorClass;
+      const pitchEl = document.getElementById('resPitchBadge');
+      if (cam.pitchUm) {
+        pitchEl.textContent = `Pitch ${cam.pitchUm} μm`;
+        pitchEl.classList.remove('hidden');
+      } else {
+        pitchEl.classList.add('hidden');
+      }
+
+      document.getElementById('resCameraTitle').textContent = `${cam.brand} ${cam.name}`;
+      document.getElementById('resModeTitle').textContent = `${mode.name}  (${mode.wPx} × ${mode.hPx})`;
+
+      const wIn = mmToIn(mode.wMm);
+      const hIn = mmToIn(mode.hMm);
+      document.getElementById('fbWidthMm').textContent = mode.wMm.toFixed(2);
+      document.getElementById('fbHeightMm').textContent = mode.hMm.toFixed(2);
+      document.getElementById('fbWidthIn').textContent = wIn.toFixed(4);
+      document.getElementById('fbHeightIn').textContent = hIn.toFixed(4);
+
+      const aspect = mode.hMm > 0 ? (mode.wMm / mode.hMm) : 0;
+      const diag = Math.hypot(mode.wMm, mode.hMm);
+      const crop = mode.wMm > 0 ? (36.0 / mode.wMm) : 0;
+
+      document.getElementById('specPixels').textContent = `${mode.wPx} × ${mode.hPx}`;
+      document.getElementById('specAspect').textContent = `${aspect.toFixed(2)} : 1`;
+      document.getElementById('specDiag').textContent = `${diag.toFixed(2)} mm`;
+      document.getElementById('specCropFactor').textContent = `${crop.toFixed(2)}×`;
+
+      const noteBar = document.getElementById('modeNoteBar');
+      if (mode.note) {
+        document.getElementById('modeNoteText').textContent = mode.note;
+        noteBar.classList.remove('hidden');
+        noteBar.classList.add('flex');
+      } else {
+        noteBar.classList.add('hidden');
+        noteBar.classList.remove('flex');
+      }
+
+      // Pin button state
+      const isPinned = state.pins.some(p => p.cameraId === cam.id && p.modeIndex === state.modeIndex);
+      const pinBtn = document.getElementById('pinCurrentBtn');
+      document.getElementById('pinCurrentText').textContent = isPinned ? '저장됨' : '저장';
+      if (isPinned) {
+        pinBtn.classList.add('border-amber-400/70', 'bg-amber-500/15', 'text-amber-300');
+      } else {
+        pinBtn.classList.remove('border-amber-400/70', 'bg-amber-500/15', 'text-amber-300');
+      }
+
+      // Sensor SVG
+      renderSensorSvg(cam, mode);
+
+      // FOV & Anamorphic Calculator
+      const f = Math.max(1, Number(state.focalLength) || 35);
+      const sq = Number(state.squeeze) || 1.0;
+      const effW = mode.wMm * sq;
+      const hFov = calcFovDeg(effW, f);
+      const vFov = calcFovDeg(mode.hMm, f);
+      const eqFocal = effW > 0 ? f * (36.0 / effW) : 0;
+      const desqAspect = mode.hMm > 0 ? (effW / mode.hMm) : 0;
+
+      document.getElementById('outHFov').textContent = `${hFov.toFixed(1)}°`;
+      document.getElementById('outVFov').textContent = `${vFov.toFixed(1)}°`;
+      document.getElementById('outEqFocal').textContent = `${eqFocal.toFixed(1)} mm`;
+      document.getElementById('outDesqueezeAspect').textContent = `${desqAspect.toFixed(2)} : 1`;
+
+      // Overscan Calculator
+      const osMult = 1 + (Math.max(0, Number(state.overscanPct) || 0) / 100);
+      const osWMm = mode.wMm * osMult;
+      const osHMm = mode.hMm * osMult;
+      const osWPx = roundEven(mode.wPx * osMult);
+      const osHPx = roundEven(mode.hPx * osMult);
+
+      document.getElementById('overscanValLabel').textContent = `${state.overscanPct}%`;
+      document.getElementById('outOsMm').textContent = `${osWMm.toFixed(2)} × ${osHMm.toFixed(2)} mm`;
+      document.getElementById('outOsIn').textContent = `${mmToIn(osWMm).toFixed(4)} × ${mmToIn(osHMm).toFixed(4)} in`;
+      document.getElementById('outOsPx').textContent = `${osWPx} × ${osHPx} px`;
+    }
+
+    function renderCalculatorPresets() {
+      document.getElementById('focalPresets').innerHTML = FOCAL_PRESETS.map(f => `
+        <button data-focal="${f}" type="button" class="rounded-md border px-2 py-0.5 font-mono text-[11px] transition ${
+          Number(state.focalLength) === f
+            ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200 font-bold'
+            : 'border-studio-border bg-studio-bg text-slate-400 hover:border-slate-500 hover:text-white'
+        }">${f}mm</button>
+      `).join('');
+
+      document.getElementById('squeezePresets').innerHTML = SQUEEZE_PRESETS.map(sq => `
+        <button data-squeeze="${sq}" type="button" class="rounded-md border py-1 font-mono text-[11px] transition ${
+          Number(state.squeeze) === sq
+            ? 'border-purple-400 bg-purple-500/20 text-purple-200 font-bold'
+            : 'border-studio-border bg-studio-bg text-slate-400 hover:border-slate-500 hover:text-white'
+        }">${sq}x</button>
+      `).join('');
+
+      document.getElementById('overscanPresets').innerHTML = OVERSCAN_PRESETS.map(os => `
+        <button data-os="${os}" type="button" class="rounded-md border py-1 font-mono text-[11px] transition ${
+          Number(state.overscanPct) === os
+            ? 'border-amber-400 bg-amber-500/20 text-amber-200 font-bold'
+            : 'border-studio-border bg-studio-bg text-slate-400 hover:border-slate-500 hover:text-white'
+        }">${os}%</button>
+      `).join('');
+    }
+
+    function renderPins() {
+      document.getElementById('pinCountBadge').textContent = String(state.pins.length);
+      const section = document.getElementById('pinsSection');
+      const list = document.getElementById('pinsList');
+      if (state.pinsOpen) {
+        section.classList.remove('hidden');
+      } else {
+        section.classList.add('hidden');
+      }
+
+      if (state.pins.length === 0) {
+        list.innerHTML = `<span class="text-xs text-slate-400">아직 저장된 프리셋이 없습니다. 결과 카드 상단의 [저장] 버튼을 눌러 자주 쓰는 카메라+포맷을 고정해 두세요.</span>`;
+        return;
+      }
+
+      list.innerHTML = state.pins.map((p, idx) => {
+        const cam = CAMERAS.find(c => c.id === p.cameraId);
+        if (!cam || !cam.modes[p.modeIndex]) return '';
+        const mode = cam.modes[p.modeIndex];
+        return `
+          <div class="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-studio-panel px-2.5 py-1.5 text-xs">
+            <button data-pin-load="${idx}" type="button" class="flex items-center gap-1.5 text-left hover:text-cyan-300">
+              <span class="font-semibold text-white">${cam.name}</span>
+              <span class="font-mono text-[11px] text-slate-400">${mode.name}</span>
+              <span class="font-mono text-[11px] font-bold text-cyan-300">${mode.wMm.toFixed(2)}×${mode.hMm.toFixed(2)}</span>
+            </button>
+            <button data-pin-del="${idx}" type="button" aria-label="삭제" class="ml-1 rounded p-0.5 text-slate-500 hover:bg-slate-800 hover:text-rose-400">×</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      const totalModes = CAMERAS.reduce((acc, c) => acc + c.modes.length, 0);
+      document.getElementById('dbStatsBadge').textContent = `${CAMERAS.length}대 기종 · ${totalModes}개 포맷`;
+      renderFilters();
+      renderReverseMatches();
+      renderCameraList();
+      renderModeList();
+      renderCalculatorPresets();
+      renderResultAndCalculators();
+      renderPins();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+    function bindEvents() {
+      const searchInput = document.getElementById('searchInput');
+      const clearBtn = document.getElementById('clearSearchBtn');
+
+      searchInput.addEventListener('input', e => {
+        state.query = e.target.value;
+        clearBtn.classList.toggle('hidden', !state.query);
+        const filtered = CAMERAS.filter(matchesCameraFilter);
+        if (filtered.length > 0 && !filtered.some(c => c.id === state.cameraId)) {
+          state.cameraId = filtered[0].id;
+          state.modeIndex = 0;
+        }
+        renderReverseMatches();
+        renderCameraList();
+        renderModeList();
+        renderResultAndCalculators();
+      });
+
+      clearBtn.addEventListener('click', () => {
+        state.query = '';
+        searchInput.value = '';
+        clearBtn.classList.add('hidden');
+        renderReverseMatches();
+        renderCameraList();
+        renderModeList();
+        renderResultAndCalculators();
+        searchInput.focus();
+      });
+
+      document.addEventListener('keydown', e => {
+        if (e.key === '/' && document.activeElement !== searchInput && document.activeElement.tagName !== 'INPUT') {
+          e.preventDefault();
+          searchInput.focus();
+        }
+      });
+
+      document.getElementById('brandFilters').addEventListener('click', e => {
+        const btn = e.target.closest('[data-brand]');
+        if (!btn) return;
+        state.brand = btn.dataset.brand;
+        const filtered = CAMERAS.filter(matchesCameraFilter);
+        if (filtered.length > 0 && !filtered.some(c => c.id === state.cameraId)) {
+          state.cameraId = filtered[0].id;
+          state.modeIndex = 0;
+        }
+        renderAll();
+      });
+
+      document.getElementById('sensorFilters').addEventListener('click', e => {
+        const btn = e.target.closest('[data-sensor]');
+        if (!btn) return;
+        state.sensorClass = btn.dataset.sensor;
+        const filtered = CAMERAS.filter(matchesCameraFilter);
+        if (filtered.length > 0 && !filtered.some(c => c.id === state.cameraId)) {
+          state.cameraId = filtered[0].id;
+          state.modeIndex = 0;
+        }
+        renderAll();
+      });
+
+      document.getElementById('reverseMatchList').addEventListener('click', e => {
+        const btn = e.target.closest('[data-rev-cam]');
+        if (!btn) return;
+        state.cameraId = btn.dataset.revCam;
+        state.modeIndex = Number(btn.dataset.revMode) || 0;
+        const mode = getSelectedMode();
+        state.squeeze = mode.anamorphic ? mode.anamorphic : 1.0;
+        renderAll();
+      });
+
+      document.getElementById('cameraList').addEventListener('click', e => {
+        const btn = e.target.closest('[data-cam-id]');
+        if (!btn) return;
+        state.cameraId = btn.dataset.camId;
+        state.modeIndex = 0;
+        const mode = getSelectedMode();
+        state.squeeze = mode.anamorphic ? mode.anamorphic : 1.0;
+        renderCameraList();
+        renderModeList();
+        renderCalculatorPresets();
+        renderResultAndCalculators();
+      });
+
+      document.getElementById('modeList').addEventListener('click', e => {
+        const btn = e.target.closest('[data-mode-idx]');
+        if (!btn) return;
+        state.modeIndex = Number(btn.dataset.modeIdx) || 0;
+        const mode = getSelectedMode();
+        state.squeeze = mode.anamorphic ? mode.anamorphic : 1.0;
+        renderModeList();
+        renderCalculatorPresets();
+        renderResultAndCalculators();
+      });
+
+      document.getElementById('ffRefToggle').addEventListener('change', e => {
+        state.showFFRef = e.target.checked;
+        renderSensorSvg(getSelectedCamera(), getSelectedMode());
+      });
+
+      document.getElementById('focalInput').addEventListener('input', e => {
+        state.focalLength = Math.max(1, Number(e.target.value) || 35);
+        renderCalculatorPresets();
+        renderResultAndCalculators();
+      });
+
+      document.getElementById('focalPresets').addEventListener('click', e => {
+        const btn = e.target.closest('[data-focal]');
+        if (!btn) return;
+        state.focalLength = Number(btn.dataset.focal);
+        document.getElementById('focalInput').value = state.focalLength;
+        renderCalculatorPresets();
+        renderResultAndCalculators();
+      });
+
+      document.getElementById('squeezePresets').addEventListener('click', e => {
+        const btn = e.target.closest('[data-squeeze]');
+        if (!btn) return;
+        state.squeeze = Number(btn.dataset.squeeze);
+        renderCalculatorPresets();
+        renderResultAndCalculators();
+      });
+
+      document.getElementById('overscanInput').addEventListener('input', e => {
+        state.overscanPct = Number(e.target.value) || 0;
+        renderCalculatorPresets();
+        renderResultAndCalculators();
+      });
+
+      document.getElementById('overscanPresets').addEventListener('click', e => {
+        const btn = e.target.closest('[data-os]');
+        if (!btn) return;
+        state.overscanPct = Number(btn.dataset.os);
+        document.getElementById('overscanInput').value = state.overscanPct;
+        renderCalculatorPresets();
+        renderResultAndCalculators();
+      });
+
+      // Copy pills
+      document.addEventListener('click', e => {
+        const pill = e.target.closest('.copy-pill');
+        if (!pill) return;
+        const mode = getSelectedMode();
+        const type = pill.dataset.copy;
+        if (type === 'mm-w') copyText(mode.wMm.toFixed(2), `Filmback Width (${mode.wMm.toFixed(2)} mm) 복사됨`);
+        else if (type === 'mm-h') copyText(mode.hMm.toFixed(2), `Filmback Height (${mode.hMm.toFixed(2)} mm) 복사됨`);
+        else if (type === 'mm-pair') copyText(`${mode.wMm.toFixed(2)} x ${mode.hMm.toFixed(2)} mm`, 'Filmback (mm) 복사됨');
+        else if (type === 'in-w') copyText(mmToIn(mode.wMm).toFixed(4), `Maya H-Aperture (${mmToIn(mode.wMm).toFixed(4)} in) 복사됨`);
+        else if (type === 'in-h') copyText(mmToIn(mode.hMm).toFixed(4), `Maya V-Aperture (${mmToIn(mode.hMm).toFixed(4)} in) 복사됨`);
+        else if (type === 'in-pair') copyText(`${mmToIn(mode.wMm).toFixed(4)} x ${mmToIn(mode.hMm).toFixed(4)} in`, 'Maya Aperture (inch) 복사됨');
+      });
+
+      document.getElementById('copyAllBtn').addEventListener('click', () => {
+        const cam = getSelectedCamera();
+        const mode = getSelectedMode();
+        const summary = [
+          `Camera: ${cam.brand} ${cam.name}`,
+          `Format: ${mode.name} (${mode.wPx} x ${mode.hPx} px)`,
+          `Filmback (mm): ${mode.wMm.toFixed(2)} x ${mode.hMm.toFixed(2)} mm`,
+          `Maya Aperture (in): ${mmToIn(mode.wMm).toFixed(4)} x ${mmToIn(mode.hMm).toFixed(4)} in`
+        ].join('\n');
+        copyText(summary, '카메라 필름백 요약이 복사되었습니다');
+      });
+
+      document.getElementById('copyOverscanBtn').addEventListener('click', () => {
+        const cam = getSelectedCamera();
+        const mode = getSelectedMode();
+        const mult = 1 + (state.overscanPct / 100);
+        const osWMm = mode.wMm * mult;
+        const osHMm = mode.hMm * mult;
+        const osWPx = roundEven(mode.wPx * mult);
+        const osHPx = roundEven(mode.hPx * mult);
+        const text = `${cam.brand} ${cam.name} | ${mode.name} (+${state.overscanPct}% Overscan)\nFilmback: ${osWMm.toFixed(2)} x ${osHMm.toFixed(2)} mm (${mmToIn(osWMm).toFixed(4)} x ${mmToIn(osHMm).toFixed(4)} in)\nResolution: ${osWPx} x ${osHPx} px`;
+        copyText(text, `오버스캔 +${state.overscanPct}% 보정값이 복사되었습니다`);
+      });
+
+      // Pins
+      document.getElementById('togglePinsBtn').addEventListener('click', () => {
+        state.pinsOpen = !state.pinsOpen;
+        renderPins();
+      });
+
+      document.getElementById('closePinsBtn').addEventListener('click', () => {
+        state.pinsOpen = false;
+        renderPins();
+      });
+
+      document.getElementById('pinCurrentBtn').addEventListener('click', () => {
+        const idx = state.pins.findIndex(p => p.cameraId === state.cameraId && p.modeIndex === state.modeIndex);
+        if (idx >= 0) {
+          state.pins.splice(idx, 1);
+          showToast('즐겨찾기에서 제거되었습니다');
+        } else {
+          state.pins.unshift({ cameraId: state.cameraId, modeIndex: state.modeIndex });
+          showToast('즐겨찾기에 저장되었습니다');
+        }
+        savePins();
+        renderResultAndCalculators();
+        renderPins();
+      });
+
+      document.getElementById('pinsList').addEventListener('click', e => {
+        const loadBtn = e.target.closest('[data-pin-load]');
+        if (loadBtn) {
+          const p = state.pins[Number(loadBtn.dataset.pinLoad)];
+          if (p) {
+            state.cameraId = p.cameraId;
+            state.modeIndex = p.modeIndex;
+            const mode = getSelectedMode();
+            state.squeeze = mode.anamorphic ? mode.anamorphic : 1.0;
+            renderAll();
+          }
+          return;
+        }
+        const delBtn = e.target.closest('[data-pin-del]');
+        if (delBtn) {
+          state.pins.splice(Number(delBtn.dataset.pinDel), 1);
+          savePins();
+          renderResultAndCalculators();
+          renderPins();
+        }
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      renderAll();
+    });
+  </script>
+</body>
+</html>
