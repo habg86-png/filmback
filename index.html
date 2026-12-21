@@ -69,8 +69,20 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-2 text-xs text-slate-400">
-        <span id="dbStatsBadge" class="rounded-lg border border-studio-border bg-studio-panel px-2.5 py-1.5 font-mono text-[11px] text-slate-300"></span>
+      <div class="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+        <div class="inline-flex rounded-xl border border-studio-border bg-studio-panel p-0.5" role="tablist" aria-label="도구 전환">
+          <button id="tabBtnFilmback" data-main-tab="filmback" type="button" role="tab" aria-selected="true"
+            class="inline-flex items-center gap-1.5 rounded-lg bg-cyan-400 px-3 py-1.5 text-xs font-bold text-slate-950 transition">
+            <i data-lucide="aperture" class="h-3.5 w-3.5"></i>
+            <span>필름백 DB</span>
+          </button>
+          <button id="tabBtnScale" data-main-tab="scale" type="button" role="tab" aria-selected="false"
+            class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:text-white">
+            <i data-lucide="ruler" class="h-3.5 w-3.5"></i>
+            <span>실측 스케일</span>
+          </button>
+        </div>
+        <span id="dbStatsBadge" class="hidden rounded-lg border border-studio-border bg-studio-panel px-2.5 py-1.5 font-mono text-[11px] text-slate-300 sm:inline-block"></span>
         <button id="togglePinsBtn" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-studio-border bg-studio-panel px-2.5 py-1.5 font-medium text-slate-200 transition hover:border-amber-400/50 hover:text-amber-300">
           <i data-lucide="bookmark" class="h-3.5 w-3.5 text-amber-400"></i>
           <span>즐겨찾기</span>
@@ -81,6 +93,7 @@
   </header>
 
   <main class="mx-auto max-w-7xl px-4 py-5 sm:px-6">
+    <div id="tabPanelFilmback">
     <!-- Pinned Drawer (Collapsible) -->
     <section id="pinsSection" class="mb-5 hidden rounded-2xl border border-amber-500/30 bg-amber-950/15 p-4">
       <div class="mb-2.5 flex items-center justify-between">
@@ -386,6 +399,83 @@
         </div>
       </div>
     </div>
+    </div><!-- /#tabPanelFilmback -->
+
+    <!-- ==================== TAB 2: SCALE REFERENCE ==================== -->
+    <div id="tabPanelScale" class="hidden space-y-5">
+      <!-- Unit Converter Card -->
+      <section class="rounded-2xl border border-cyan-500/35 bg-gradient-to-b from-studio-card to-studio-panel p-4 sm:p-5 shadow-xl shadow-black/30">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="arrow-left-right" class="h-4 w-4 text-cyan-400"></i>
+            <h2 class="text-sm font-bold text-white">실시간 단위 변환기 (Maya cm · Houdini/3DE m · ft/in)</h2>
+          </div>
+          <span class="font-mono text-[11px] text-slate-400">숫자 입력 시 모든 단위 즉시 변환</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-12">
+          <div class="flex gap-2 sm:col-span-5">
+            <input id="convValueInput" type="number" step="any" value="188" aria-label="변환할 수치"
+              class="w-full rounded-xl border border-studio-border bg-studio-bg px-3.5 py-2.5 font-mono text-base font-bold text-white outline-none focus:border-cyan-400" />
+            <select id="convUnitSelect" aria-label="입력 단위"
+              class="rounded-xl border border-studio-border bg-studio-bg px-3 py-2.5 font-mono text-sm font-semibold text-cyan-300 outline-none focus:border-cyan-400">
+              <option value="cm" selected>cm</option>
+              <option value="m">m</option>
+              <option value="mm">mm</option>
+              <option value="ft">ft</option>
+              <option value="in">in</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 sm:col-span-7 sm:grid-cols-4">
+            <button data-conv-copy="cm" type="button" class="conv-copy-btn rounded-xl border border-studio-border bg-studio-bg/90 p-2.5 text-left transition hover:border-cyan-400">
+              <div class="text-[10px] font-semibold text-cyan-300">Maya (cm)</div>
+              <div id="convOutCm" class="mt-0.5 font-mono text-sm font-bold text-white tabular-nums">188.0</div>
+            </button>
+            <button data-conv-copy="m" type="button" class="conv-copy-btn rounded-xl border border-studio-border bg-studio-bg/90 p-2.5 text-left transition hover:border-cyan-400">
+              <div class="text-[10px] font-semibold text-amber-300">3DE / Houdini (m)</div>
+              <div id="convOutM" class="mt-0.5 font-mono text-sm font-bold text-white tabular-nums">1.880</div>
+            </button>
+            <button data-conv-copy="mm" type="button" class="conv-copy-btn rounded-xl border border-studio-border bg-studio-bg/90 p-2.5 text-left transition hover:border-cyan-400">
+              <div class="text-[10px] font-semibold text-slate-400">실측 (mm)</div>
+              <div id="convOutMm" class="mt-0.5 font-mono text-sm font-bold text-white tabular-nums">1880</div>
+            </button>
+            <button data-conv-copy="ftin" type="button" class="conv-copy-btn rounded-xl border border-studio-border bg-studio-bg/90 p-2.5 text-left transition hover:border-cyan-400">
+              <div class="text-[10px] font-semibold text-slate-400">Feet / Inch</div>
+              <div id="convOutFtIn" class="mt-0.5 font-mono text-sm font-bold text-white tabular-nums">6' 2.0"</div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Scale Search, Category & Display Unit Controls -->
+      <section class="rounded-2xl border border-studio-border bg-studio-panel p-4">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div class="relative flex-1">
+            <i data-lucide="search" class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"></i>
+            <input id="scaleSearchInput" type="text" autocomplete="off"
+              placeholder="기준물 검색 (예: 차선, 주차장, 그랜저, 싼타페, 방문, 벽돌, 컨테이너, 성인 키)"
+              class="w-full rounded-xl border border-studio-border bg-studio-bg py-2.5 pl-10 pr-16 text-sm text-white placeholder-slate-500 outline-none focus:border-cyan-400" />
+            <button id="clearScaleSearchBtn" type="button" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 rounded-lg bg-slate-800 px-2 py-1 text-xs text-slate-300 hover:bg-slate-700 hover:text-white">지우기</button>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs text-slate-400">표시 단위:</span>
+            <div id="scaleUnitToggle" class="inline-flex rounded-xl border border-studio-border bg-studio-bg p-0.5 font-mono text-xs"></div>
+          </div>
+        </div>
+
+        <div id="scaleCategoryFilters" class="mt-3 flex flex-wrap gap-1.5"></div>
+      </section>
+
+      <!-- Scale Reference Cards Grid -->
+      <section>
+        <div class="mb-2.5 flex items-center justify-between px-1">
+          <span id="scaleCountLabel" class="font-mono text-xs text-slate-400"></span>
+          <span class="text-[11px] text-slate-500">수치 클릭 시 클립보드 복사 · 한국/ISO 표준 기준</span>
+        </div>
+        <div id="scaleGrid" class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"></div>
+      </section>
+    </div><!-- /#tabPanelScale -->
   </main>
 
   <!-- Toast Notification -->
@@ -1115,8 +1205,216 @@
       overscanPct: 0,
       showFFRef: true,
       pins: loadPins(),
-      pinsOpen: false
+      pinsOpen: false,
+      activeTab: 'filmback',
+      scaleCategory: 'ALL',
+      scaleQuery: '',
+      scaleUnit: 'cm',
+      convValue: 188,
+      convUnit: 'cm'
     };
+
+    // =========================================================================
+    // Grounded Real-World Scale Reference Database (Korean & ISO Standards)
+    // =========================================================================
+    const SCALE_CATEGORIES = ['ALL', '도로·주차', '차량', '건축·실내', '컨테이너·물류', '인체'];
+    const SCALE_DISPLAY_UNITS = ['cm', 'm', 'mm', 'ft'];
+
+    const SCALE_ITEMS = [
+      // 도로·주차
+      {
+        id: 'road-highway-lane',
+        category: '도로·주차',
+        name: '고속도로 차로 폭',
+        tag: '한국 도로설계기준',
+        dims: [
+          { label: '표준 차로 폭', cm: 350 },
+          { label: '소형차도로 차로 폭', cm: 325 }
+        ],
+        note: '국토부 「도로의 구조·시설 기준에 관한 규칙」 최소 폭 기준'
+      },
+      {
+        id: 'road-city-lane',
+        category: '도로·주차',
+        name: '일반 시내도로 차로 폭',
+        tag: '한국 도로설계기준',
+        dims: [
+          { label: '표준 (60km/h 미만)', cm: 300 },
+          { label: '좁은 시내도로 (40km/h 이하)', cm: 275 },
+          { label: 'BRT 버스전용차로', cm: 325 }
+        ],
+        note: '야외 도로 트래킹 시 씬 스케일 기준선으로 가장 자주 활용'
+      },
+      {
+        id: 'parking-standard',
+        category: '도로·주차',
+        name: '주차장 구획 (일반형 / 확장형)',
+        tag: '주차장법 개정 기준',
+        dims: [
+          { label: '일반형 너비', cm: 250 },
+          { label: '일반형 길이', cm: 500 },
+          { label: '확장형 너비', cm: 260 },
+          { label: '확장형 길이', cm: 520 }
+        ],
+        note: '구형 주차장(2019년 이전) 일반형은 너비 230 × 길이 500 cm'
+      },
+      {
+        id: 'parking-special',
+        category: '도로·주차',
+        name: '장애인전용 · 평행주차 구획',
+        tag: '주차장법 시행규칙',
+        dims: [
+          { label: '장애인전용 너비', cm: 330 },
+          { label: '장애인전용 길이', cm: 500 },
+          { label: '평행주차 (일반) 너비', cm: 200 },
+          { label: '평행주차 (일반) 길이', cm: 600 }
+        ],
+        note: '경형 평행주차는 170 × 450 cm 기준'
+      },
+
+      // 차량
+      {
+        id: 'car-avante',
+        category: '차량',
+        name: '현대 아반떼 (준중형 세단)',
+        tag: '국산 대표 준중형',
+        dims: [
+          { label: '전장 (길이)', cm: 476.5 },
+          { label: '전폭 (폭)', cm: 185.5 },
+          { label: '전고 (높이)', cm: 142.5 },
+          { label: '휠베이스', cm: 275.0 }
+        ],
+        note: '도심 촬영 샷에서 일반 승용차 스케일 기준물로 활용'
+      },
+      {
+        id: 'car-grandeur',
+        category: '차량',
+        name: '현대 그랜저 GN7 (준대형 세단)',
+        tag: '국산 대표 세단',
+        dims: [
+          { label: '전장 (길이)', cm: 505.0 },
+          { label: '전폭 (폭)', cm: 188.0 },
+          { label: '전고 (높이)', cm: 146.0 },
+          { label: '휠베이스', cm: 289.5 }
+        ],
+        note: '초기형 GN7 전장 503.5 cm / 페이스리프트 505.0 cm'
+      },
+      {
+        id: 'car-santafe',
+        category: '차량',
+        name: '현대 싼타페 (중형 SUV)',
+        tag: '국산 대표 SUV',
+        dims: [
+          { label: '전장 (길이)', cm: 483.0 },
+          { label: '전폭 (폭)', cm: 190.0 },
+          { label: '전고 (높이)', cm: 173.0 },
+          { label: '휠베이스', cm: 281.5 }
+        ],
+        note: '기아 쏘렌토는 전장 481.5 × 전폭 190.0 × 전고 169.5 cm'
+      },
+
+      // 건축·실내
+      {
+        id: 'arch-bedroom-door',
+        category: '건축·실내',
+        name: '침실 방문 (한국 주택 표준)',
+        tag: '실내 스케일 1순위',
+        dims: [
+          { label: '문 폭 (표준)', cm: 90 },
+          { label: '문 높이 (표준)', cm: 210 },
+          { label: '대형 문 폭', cm: 100 }
+        ],
+        note: '실내 샷에서 프레임 내 문짝 높이 210 cm가 가장 안정적인 기준'
+      },
+      {
+        id: 'arch-bath-door',
+        category: '건축·실내',
+        name: '화장실 문 (한국 주택 표준)',
+        tag: '실내 건축 표준',
+        dims: [
+          { label: '문 폭', cm: 70 },
+          { label: '문 높이', cm: 200 }
+        ],
+        note: '일반 방문(90×210 cm)보다 폭이 좁고 높이가 10 cm 낮음'
+      },
+      {
+        id: 'arch-brick',
+        category: '건축·실내',
+        name: '한국 표준형 점토벽돌 (KS)',
+        tag: '외벽·골목 기준',
+        dims: [
+          { label: '길이', cm: 19.0 },
+          { label: '폭 (두께)', cm: 9.0 },
+          { label: '높이', cm: 5.7 }
+        ],
+        note: '국내 생산 90% 이상 표준 규격 (줄눈 포함 시 약 20 × 6.7 cm 단위)'
+      },
+
+      // 컨테이너·물류
+      {
+        id: 'iso-20ft',
+        category: '컨테이너·물류',
+        name: '20피트 드라이 컨테이너 (ISO 668)',
+        tag: '항만·야외 세트 표준',
+        dims: [
+          { label: '외부 길이', cm: 605.8 },
+          { label: '외부 폭', cm: 243.8 },
+          { label: '외부 높이', cm: 259.1 },
+          { label: '문 개구부 폭×높이 (폭)', cm: 234.0 }
+        ],
+        note: '전 세계 국제 규격 동일 (내부 589.8 × 235.2 × 239.3 cm)'
+      },
+      {
+        id: 'iso-40ft',
+        category: '컨테이너·물류',
+        name: '40피트 드라이 / 하이큐브 컨테이너',
+        tag: 'ISO 668 국제규격',
+        dims: [
+          { label: '외부 길이', cm: 1219.2 },
+          { label: '외부 폭', cm: 243.8 },
+          { label: '표준 높이 (DV)', cm: 259.1 },
+          { label: '하이큐브 높이 (HC)', cm: 289.6 }
+        ],
+        note: '하이큐브(40ft HC)는 일반형보다 정확히 1ft(30.5 cm) 높음'
+      },
+      {
+        id: 'pallet-euro',
+        category: '컨테이너·물류',
+        name: '유로 파렛트 (Euro Pallet)',
+        tag: '창고·물류 샷 기준',
+        dims: [
+          { label: '길이', cm: 120.0 },
+          { label: '폭', cm: 80.0 }
+        ],
+        note: '물류창고·부두 배경 샷에서 바닥 그리드 스케일 검수에 유용'
+      },
+
+      // 인체
+      {
+        id: 'human-adult-m',
+        category: '인체',
+        name: '한국 성인 남성 평균 신장',
+        tag: '국가기술표준원 제8차',
+        dims: [
+          { label: '20~69세 평균 신장', cm: 172.5 },
+          { label: '40대 평균 신장', cm: 173.2 },
+          { label: '고령자 남성 평균', cm: 165.7 }
+        ],
+        note: '신발 굽(약 2~3 cm) 포함 시 야외 샷 기준 약 175 cm 내외 참고'
+      },
+      {
+        id: 'human-adult-f',
+        category: '인체',
+        name: '한국 성인 여성 평균 신장',
+        tag: '국가기술표준원 제8차',
+        dims: [
+          { label: '20~69세 평균 신장', cm: 159.6 },
+          { label: '30대 평균 신장', cm: 161.9 },
+          { label: '고령자 여성 평균', cm: 152.1 }
+        ],
+        note: '국가기술표준원 제8차 한국인 인체치수조사 공식 평균치'
+      }
+    ];
 
     function loadPins() {
       try {
@@ -1799,9 +2097,224 @@
       });
     }
 
+    // =========================================================================
+    // Tab Switching & Scale Reference Functions
+    // =========================================================================
+    function formatScaleDim(cmVal, unit) {
+      if (unit === 'cm') return `${Number(cmVal.toFixed(1))} cm`;
+      if (unit === 'm') return `${(cmVal / 100).toFixed(3)} m`;
+      if (unit === 'mm') return `${Math.round(cmVal * 10)} mm`;
+      if (unit === 'ft') {
+        const totalIn = cmVal / 2.54;
+        const ft = Math.floor(totalIn / 12);
+        const remIn = totalIn - ft * 12;
+        return `${ft}' ${remIn.toFixed(1)}"`;
+      }
+      return `${cmVal} cm`;
+    }
+
+    function rawScaleNumber(cmVal, unit) {
+      if (unit === 'cm') return String(Number(cmVal.toFixed(1)));
+      if (unit === 'm') return (cmVal / 100).toFixed(3);
+      if (unit === 'mm') return String(Math.round(cmVal * 10));
+      if (unit === 'ft') return (cmVal / 30.48).toFixed(3);
+      return String(cmVal);
+    }
+
+    function toCm(val, unit) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return 0;
+      if (unit === 'cm') return n;
+      if (unit === 'm') return n * 100;
+      if (unit === 'mm') return n / 10;
+      if (unit === 'ft') return n * 30.48;
+      if (unit === 'in') return n * 2.54;
+      return n;
+    }
+
+    function renderConverter() {
+      const cm = toCm(state.convValue, state.convUnit);
+      const totalIn = cm / 2.54;
+      const ft = Math.floor(Math.abs(totalIn) / 12) * (totalIn < 0 ? -1 : 1);
+      const remIn = Math.abs(totalIn) - Math.floor(Math.abs(totalIn) / 12) * 12;
+      document.getElementById('convOutCm').textContent = `${Number(cm.toFixed(2))} cm`;
+      document.getElementById('convOutM').textContent = `${(cm / 100).toFixed(3)} m`;
+      document.getElementById('convOutMm').textContent = `${Math.round(cm * 10)} mm`;
+      document.getElementById('convOutFtIn').textContent = `${ft}' ${remIn.toFixed(1)}"`;
+    }
+
+    function renderScaleTab() {
+      // Display unit toggle
+      document.getElementById('scaleUnitToggle').innerHTML = SCALE_DISPLAY_UNITS.map(u => `
+        <button data-scale-unit="${u}" type="button" class="rounded-lg px-2.5 py-1 font-semibold transition ${
+          state.scaleUnit === u
+            ? 'bg-cyan-400 text-slate-950 font-bold'
+            : 'text-slate-400 hover:text-white'
+        }">${u === 'ft' ? 'ft/in' : u}</button>
+      `).join('');
+
+      // Category pills
+      document.getElementById('scaleCategoryFilters').innerHTML = SCALE_CATEGORIES.map(cat => `
+        <button data-scale-cat="${cat}" type="button" class="rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+          state.scaleCategory === cat
+            ? 'bg-amber-400 text-slate-950 font-bold'
+            : 'border border-studio-border bg-studio-bg text-slate-300 hover:border-slate-500 hover:text-white'
+        }">${cat === 'ALL' ? '전체 카테고리' : cat}</button>
+      `).join('');
+
+      // Filter items
+      const q = state.scaleQuery.trim().toLowerCase();
+      const items = SCALE_ITEMS.filter(item => {
+        if (state.scaleCategory !== 'ALL' && item.category !== state.scaleCategory) return false;
+        if (!q) return true;
+        const hay = `${item.category} ${item.name} ${item.tag} ${item.note || ''} ${item.dims.map(d => d.label).join(' ')}`.toLowerCase();
+        return hay.includes(q);
+      });
+
+      document.getElementById('scaleCountLabel').textContent = `표준 기준물 ${items.length}개`;
+      const grid = document.getElementById('scaleGrid');
+
+      if (items.length === 0) {
+        grid.innerHTML = `<div class="col-span-full rounded-2xl border border-dashed border-studio-border p-8 text-center text-xs text-slate-400">검색어에 맞는 기준물이 없습니다.</div>`;
+        return;
+      }
+
+      grid.innerHTML = items.map(item => `
+        <article class="flex flex-col justify-between rounded-2xl border border-studio-border bg-studio-panel p-4 transition hover:border-cyan-500/40">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-amber-300">${item.category}</span>
+              <span class="font-mono text-[10px] text-slate-400">${item.tag}</span>
+            </div>
+            <h3 class="mt-2 text-sm font-bold text-white">${item.name}</h3>
+            <div class="mt-3 space-y-1.5">
+              ${item.dims.map(d => `
+                <div class="flex items-center justify-between gap-2 rounded-lg border border-studio-border/80 bg-studio-bg/80 px-2.5 py-1.5">
+                  <span class="text-xs text-slate-300">${d.label}</span>
+                  <div class="flex items-center gap-1.5">
+                    <button data-scale-copy-cm="${d.cm}" data-scale-copy-label="${item.name} ${d.label}" type="button"
+                      class="rounded bg-cyan-500/15 px-2 py-0.5 font-mono text-xs font-bold text-cyan-300 tabular-nums transition hover:bg-cyan-500/30">
+                      ${formatScaleDim(d.cm, state.scaleUnit)}
+                    </button>
+                    <button data-scale-send-cm="${d.cm}" type="button" title="단위 변환기로 보내기"
+                      class="rounded border border-studio-border px-1.5 py-0.5 text-[10px] text-slate-400 hover:border-amber-400 hover:text-amber-300">변환</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          ${item.note ? `<p class="mt-3 border-t border-studio-border/60 pt-2 text-[11px] leading-relaxed text-slate-400">${item.note}</p>` : ''}
+        </article>
+      `).join('');
+    }
+
+    function setActiveTab(tab) {
+      state.activeTab = tab;
+      const isFb = tab === 'filmback';
+      document.getElementById('tabPanelFilmback').classList.toggle('hidden', !isFb);
+      document.getElementById('tabPanelScale').classList.toggle('hidden', isFb);
+      document.getElementById('togglePinsBtn').classList.toggle('hidden', !isFb);
+
+      const btnFb = document.getElementById('tabBtnFilmback');
+      const btnSc = document.getElementById('tabBtnScale');
+      btnFb.setAttribute('aria-selected', String(isFb));
+      btnSc.setAttribute('aria-selected', String(!isFb));
+
+      if (isFb) {
+        btnFb.className = 'inline-flex items-center gap-1.5 rounded-lg bg-cyan-400 px-3 py-1.5 text-xs font-bold text-slate-950 transition';
+        btnSc.className = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:text-white';
+      } else {
+        btnSc.className = 'inline-flex items-center gap-1.5 rounded-lg bg-cyan-400 px-3 py-1.5 text-xs font-bold text-slate-950 transition';
+        btnFb.className = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 transition hover:text-white';
+        renderConverter();
+        renderScaleTab();
+      }
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function bindScaleEvents() {
+      document.getElementById('tabBtnFilmback').addEventListener('click', () => setActiveTab('filmback'));
+      document.getElementById('tabBtnScale').addEventListener('click', () => setActiveTab('scale'));
+
+      const convInput = document.getElementById('convValueInput');
+      const convSelect = document.getElementById('convUnitSelect');
+      convInput.addEventListener('input', e => {
+        state.convValue = e.target.value;
+        renderConverter();
+      });
+      convSelect.addEventListener('change', e => {
+        state.convUnit = e.target.value;
+        renderConverter();
+      });
+
+      document.querySelectorAll('.conv-copy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.convCopy;
+          const cm = toCm(state.convValue, state.convUnit);
+          if (type === 'cm') copyText(String(Number(cm.toFixed(2))), `Maya cm (${Number(cm.toFixed(2))}) 복사됨`);
+          else if (type === 'm') copyText((cm / 100).toFixed(3), `3DE/Houdini m (${(cm / 100).toFixed(3)}) 복사됨`);
+          else if (type === 'mm') copyText(String(Math.round(cm * 10)), `mm (${Math.round(cm * 10)}) 복사됨`);
+          else if (type === 'ftin') copyText(document.getElementById('convOutFtIn').textContent, 'Feet/Inch 복사됨');
+        });
+      });
+
+      const scaleSearch = document.getElementById('scaleSearchInput');
+      const clearScaleBtn = document.getElementById('clearScaleSearchBtn');
+      scaleSearch.addEventListener('input', e => {
+        state.scaleQuery = e.target.value;
+        clearScaleBtn.classList.toggle('hidden', !state.scaleQuery);
+        renderScaleTab();
+      });
+      clearScaleBtn.addEventListener('click', () => {
+        state.scaleQuery = '';
+        scaleSearch.value = '';
+        clearScaleBtn.classList.add('hidden');
+        renderScaleTab();
+        scaleSearch.focus();
+      });
+
+      document.getElementById('scaleUnitToggle').addEventListener('click', e => {
+        const btn = e.target.closest('[data-scale-unit]');
+        if (!btn) return;
+        state.scaleUnit = btn.dataset.scaleUnit;
+        renderScaleTab();
+      });
+
+      document.getElementById('scaleCategoryFilters').addEventListener('click', e => {
+        const btn = e.target.closest('[data-scale-cat]');
+        if (!btn) return;
+        state.scaleCategory = btn.dataset.scaleCat;
+        renderScaleTab();
+      });
+
+      document.getElementById('scaleGrid').addEventListener('click', e => {
+        const copyBtn = e.target.closest('[data-scale-copy-cm]');
+        if (copyBtn) {
+          const cm = Number(copyBtn.dataset.scaleCopyCm);
+          const val = rawScaleNumber(cm, state.scaleUnit);
+          copyText(val, `${copyBtn.dataset.scaleCopyLabel} (${formatScaleDim(cm, state.scaleUnit)}) 복사됨`);
+          return;
+        }
+        const sendBtn = e.target.closest('[data-scale-send-cm]');
+        if (sendBtn) {
+          const cm = Number(sendBtn.dataset.scaleSendCm);
+          state.convValue = cm;
+          state.convUnit = 'cm';
+          convInput.value = cm;
+          convSelect.value = 'cm';
+          renderConverter();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showToast(`${cm} cm를 단위 변환기에 불러왔습니다`);
+        }
+      });
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       bindEvents();
+      bindScaleEvents();
       renderAll();
+      renderConverter();
+      renderScaleTab();
     });
   </script>
 </body>
